@@ -1,0 +1,275 @@
+<?php
+
+/**
+ * @file classes/checks/GuidelineChecks.php
+ *
+ * @class GuidelineChecks
+ *
+ * @brief Checks from the journal's Author Guidelines (Educative: Jurnal Ilmiah
+ *  Pendidikan): author names and affiliations, abstract, keywords, sections,
+ *  reference list and the content of the Introduction and Methods.
+ *
+ *  Each check lists its findings in details['issues'] as
+ *  ['key' => locale suffix, 'name' => value shown in the message].
+ */
+
+namespace EducativeGate\checks;
+
+class GuidelineChecks
+{
+    /** Academic titles and degrees that must not be part of an author name */
+    public const TITLES = [
+        'prof', 'dr', 'drs', 'dra', 'ir', 'hj', 'phd', 'spd', 'mpd', 'sag', 'mag', 'ssi', 'msi', 'skom', 'mkom',
+        'se', 'mm', 'ma', 'msc', 'bsc', 'ba', 'mba', 'med', 'edd', 'ss', 'shum', 'mhum', 'sh', 'mh', 'st', 'mt',
+        'spdi', 'mpdi', 'sthi', 'lc', 'mr', 'mrs', 'ms', 'assoc', 'professor', 'doctor',
+    ];
+
+    /** Sections required by the guidelines: key => heading regex */
+    public const SECTIONS = [
+        'introduction' => '/\b(introduction|pendahuluan)\b/i',
+        'method' => '/\b(materials? and methods?|methods?|methodology|research methods?|metode)\b/i',
+        'results' => '/\b(results?|findings|hasil)\b/i',
+        'discussion' => '/\b(discussions?|pembahasan)\b/i',
+        'conclusion' => '/\b(conclusions?|kesimpulan|simpulan)\b/i',
+        'references' => Manuscript::REFERENCES_HEADING,
+    ];
+
+    /** Recommended, not required */
+    public const OPTIONAL_SECTIONS = [
+        'acknowledgment' => '/\b(acknowledge?ments?|ucapan terima kasih)\b/i',
+    ];
+
+    /**
+     * Author names without titles, at least two words, family name not
+     * abbreviated; affiliation shows the country.
+     */
+    public function authorFormat(Manuscript $m, bool $affects): CheckResult
+    {
+        $issues = [];
+        $countryNames = array_map('mb_strtolower', array_values($m->countryNames));
+        foreach ($m->authors as $a) {
+            $name = trim((string) ($a['name'] ?? ''));
+            $label = $name !== '' ? $name : '?';
+            if ($this->hasTitle($name)) {
+                $issues[] = ['key' => 'nameTitle', 'name' => $label];
+            }
+            if (Manuscript::wordCount(preg_replace('/,.*$/', '', $name)) < 2) {
+                $issues[] = ['key' => 'nameSingle', 'name' => $label];
+            }
+            $family = trim((string) ($a['familyName'] ?? ''));
+            if ($family !== '' && (mb_strlen(rtrim($family, '.')) <= 2 || substr($family, -1) === '.')) {
+                $issues[] = ['key' => 'nameAbbreviated', 'name' => $label];
+            }
+            $affiliation = mb_strtolower((string) ($a['affiliation'] ?? ''));
+            if ($affiliation === '') {
+                $issues[] = ['key' => 'affiliationMissing', 'name' => $label];
+            } elseif ($countryNames && !$this->mentionsAny($affiliation, $countryNames)) {
+                $issues[] = ['key' => 'affiliationNoCountry', 'name' => $label];
+            }
+        }
+        return $this->result('authorFormat', $issues, $affects, count($m->authors));
+    }
+
+    /**
+     * Abstract: word range, no citations.
+     */
+    public function abstractFormat(Manuscript $m, int $min, int $max, bool $affects): CheckResult
+    {
+        $words = Manuscript::wordCount($m->abstract);
+        $issues = [];
+        if ($words < $min || $words > $max) {
+            $issues[] = ['key' => 'abstractWords', 'name' => $words . ' (' . $min . '–' . $max . ')'];
+        }
+        foreach ([ReferenceManagerCheck::PAREN_AUTHOR_YEAR, ReferenceManagerCheck::NARRATIVE, ReferenceManagerCheck::NUMERIC] as $re) {
+            if (preg_match($re, $m->abstract, $hit)) {
+                $issues[] = ['key' => 'abstractCitation', 'name' => $hit[0]];
+                break;
+            }
+        }
+        $result = $this->result('abstractLength', $issues, $affects, $words);
+        $result->summaryKey = 'plugins.generic.educativeGate.check.abstractLength.summary';
+        $result->summaryParams = ['words' => $words, 'min' => $min, 'max' => $max];
+        return $result;
+    }
+
+    /**
+     * Keywords: separated by semicolons (keywords line in the file), and
+     * between $min and $max of them (file line, or the submission metadata
+     * when the file has no keywords line).
+     */
+    public function keywordsFormat(Manuscript $m, bool $affects, int $min = 3, int $max = 5): CheckResult
+    {
+        $line = null;
+        foreach (array_slice($m->paragraphs, 0, 40) as $p) {
+            if (preg_match('/^\s*key\s*-?\s*words?\s*[:\-–—]\s*(.+)$/iu', $p['text'], $mm)) {
+                $line = trim($mm[1]);
+                break;
+            }
+        }
+        $issues = [];
+        if ($line === null) {
+            if ($m->hasFileText()) {
+                $issues[] = ['key' => 'keywordsMissing', 'name' => ''];
+            }
+            $count = count(array_filter(array_map('trim', $m->keywords), 'strlen'));
+        } else {
+            if (strpos($line, ';') === false && strpos($line, ',') !== false) {
+                $issues[] = ['key' => 'keywordsComma', 'name' => mb_substr($line, 0, 120)];
+            }
+            $count = count(array_filter(array_map('trim', preg_split('/[;,]/u', rtrim($line, '. '))), 'strlen'));
+        }
+        if ($count > 0 && ($count < $min || $count > $max)) {
+            $issues[] = ['key' => 'keywordsCount', 'name' => $count . ' (' . $min . '–' . $max . ')'];
+        }
+        if (!$m->hasFileText() && !$m->keywords) {
+            return new CheckResult('keywords', CheckResult::SKIPPED, false, null, 'plugins.generic.educativeGate.check.noFileText');
+        }
+        $result = $this->result('keywords', $issues, $affects, $count);
+        $result->details['count'] = $count;
+        return $result;
+    }
+
+    /**
+     * Sections required by the guidelines (Acknowledgment recommended).
+     */
+    public function structure(Manuscript $m, bool $affects): CheckResult
+    {
+        if (!$m->hasFileText()) {
+            return new CheckResult('template', CheckResult::SKIPPED, false, null, 'plugins.generic.educativeGate.check.noFileText');
+        }
+        $headings = $m->getHeadings();
+        $issues = [];
+        $missing = [];
+        foreach (self::SECTIONS as $key => $re) {
+            if (!$this->anyMatch($headings, $re)) {
+                $missing[] = $key;
+                $issues[] = ['key' => 'sectionMissing', 'name' => $key];
+            }
+        }
+        $optionalMissing = [];
+        foreach (self::OPTIONAL_SECTIONS as $key => $re) {
+            if (!$this->anyMatch($headings, $re)) {
+                $optionalMissing[] = $key;
+            }
+        }
+        $total = count(self::SECTIONS);
+        $result = $this->result('template', $issues, $affects, $total - count($missing));
+        $result->summaryKey = $missing ? 'plugins.generic.educativeGate.check.template.missing' : 'plugins.generic.educativeGate.check.template.ok';
+        $result->summaryParams = ['missing' => implode(', ', $missing), 'found' => $total - count($missing), 'total' => $total];
+        $result->details['missing'] = $missing;
+        $result->details['optionalMissing'] = $optionalMissing;
+        return $result;
+    }
+
+    /**
+     * Reference list: minimum number, DOIs, APA style.
+     */
+    public function referenceList(Manuscript $m, int $minCount, bool $affects): CheckResult
+    {
+        if (!$m->hasFileText()) {
+            return new CheckResult('referenceList', CheckResult::SKIPPED, false, null, 'plugins.generic.educativeGate.check.noFileText');
+        }
+        $entries = $m->getReferenceEntries();
+        $n = count($entries);
+        $doi = 0;
+        $apa = 0;
+        foreach ($entries as $e) {
+            if (preg_match('#\b(doi\.org/|doi:\s*)?10\.\d{4,9}/\S+#i', $e)) {
+                $doi++;
+            }
+            // APA 7th: "Author, A. A. (2020). Title" / "(2020a)." / "(n.d.)."
+            if (preg_match('/\((?:19|20)\d{2}[a-z]?(?:,\s*[A-Z][a-z]+(?:\s+\d{1,2})?)?\)\.|\(n\.d\.\)\./u', $e)) {
+                $apa++;
+            }
+        }
+        $issues = [];
+        if ($n < $minCount) {
+            $issues[] = ['key' => 'referencesFew', 'name' => $n . ' / ' . $minCount];
+        }
+        $doiPercent = $n ? round($doi * 100 / $n, 1) : 0;
+        $apaPercent = $n ? round($apa * 100 / $n, 1) : 0;
+        $result = $this->result('referenceList', $issues, $affects, $n);
+        $result->summaryKey = 'plugins.generic.educativeGate.check.referenceList.summary';
+        $result->summaryParams = ['count' => $n, 'min' => $minCount, 'doi' => $doiPercent, 'apa' => $apaPercent];
+        $result->details += ['doiPercent' => $doiPercent, 'apaPercent' => $apaPercent];
+        return $result;
+    }
+
+    /**
+     * Content the guidelines ask for (information only): a gap/novelty
+     * statement and objectives in the Introduction; participants, data
+     * collection, instruments and analysis in the Methods.
+     */
+    public function content(Manuscript $m): CheckResult
+    {
+        if (!$m->hasFileText()) {
+            return new CheckResult('content', CheckResult::SKIPPED, false, null, 'plugins.generic.educativeGate.check.noFileText');
+        }
+        $intro = mb_strtolower($m->sectionText(self::SECTIONS['introduction']));
+        $method = mb_strtolower($m->sectionText(self::SECTIONS['method']));
+        $wanted = [
+            'introGap' => [$intro, '/\b(gap|novelty|limited (studies|research)|few (studies|researchers)|has not been|have not been|no (previous )?(study|studies|research)|unexplored|lack of)\b/u'],
+            'introObjective' => [$intro, '/\b(aims? (to|at)|objectives?|purpose of this|this (study|research|paper) (aims|seeks|intends|investigates))\b/u'],
+            'methodParticipants' => [$method, '/\b(participants?|subjects?|respondents?|samples?|population)\b/u'],
+            'methodDataCollection' => [$method, '/\b(data (were|was) collected|data collection|collected (through|using|by|via)|questionnaires?|interviews?|observations?|tests?)\b/u'],
+            'methodInstrument' => [$method, '/\b(instruments?|questionnaires?|rubrics?|tests?|scales?|guidelines?)\b/u'],
+            'methodAnalysis' => [$method, '/\b(analy[sz](is|ed|e)|statistic(s|al)|thematic|spss|t-test|anova|regression|coding)\b/u'],
+        ];
+        $issues = [];
+        foreach ($wanted as $key => list($text, $re)) {
+            if ($text === '' || !preg_match($re, $text)) {
+                $issues[] = ['key' => $key, 'name' => ''];
+            }
+        }
+        $result = $this->result('content', $issues, false, count($wanted) - count($issues));
+        $result->status = $issues ? CheckResult::INFO : CheckResult::PASS;
+        return $result;
+    }
+
+    protected function result(string $key, array $issues, bool $affects, $score): CheckResult
+    {
+        return new CheckResult(
+            $key,
+            $issues ? ($affects ? CheckResult::REVISE : CheckResult::INFO) : CheckResult::PASS,
+            $affects,
+            $score,
+            $issues ? 'plugins.generic.educativeGate.check.guideline.issues' : 'plugins.generic.educativeGate.check.guideline.ok',
+            ['count' => count($issues)],
+            ['issues' => $issues]
+        );
+    }
+
+    protected function hasTitle(string $name): bool
+    {
+        if (strpos($name, ',') !== false) {
+            return true; // "Budi Santoso, M.Pd."
+        }
+        foreach (preg_split('/\s+/u', $name) as $token) {
+            $t = mb_strtolower(str_replace(['.', ','], '', $token));
+            if ($t !== '' && in_array($t, self::TITLES, true) && (strpos($token, '.') !== false || in_array($t, ['prof', 'dr', 'drs', 'dra', 'hj', 'phd', 'professor', 'doctor'], true))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    protected function mentionsAny(string $text, array $names): bool
+    {
+        foreach ($names as $n) {
+            if ($n !== '' && preg_match('/\b' . preg_quote($n, '/') . '\b/u', $text)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    protected function anyMatch(array $headings, string $re): bool
+    {
+        foreach ($headings as $h) {
+            if (preg_match($re, $h)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

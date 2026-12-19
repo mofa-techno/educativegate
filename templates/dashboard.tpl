@@ -1,0 +1,118 @@
+{**
+ * templates/dashboard.tpl
+ *
+ * EducativeGate recap: status of every screened submission and monthly statistics,
+ * laid out with OJS 3.3 grids (pkp_controllers_grid) and pkpBadge labels.
+ *}
+{extends file="layouts/backend.tpl"}
+
+{block name="page"}
+	{assign var="egBadges" value=['pass'=>'pkpBadge pkpBadge--isSuccess','revise'=>'pkpBadge educativegate-badge--revise','fail'=>'pkpBadge pkpBadge--isWarnable']}
+	<h1 class="app__pageHeading">{translate key="plugins.generic.educativeGate.dashboard.title"}{if $educativeGateVersion} <span class="educativegate-version">v{$educativeGateVersion|escape}</span>{/if}</h1>
+
+	<div class="app__contentPanel" v-pre>
+		<div class="educativegate-totals">
+			{foreach from=$educativeGateTotals key=status item=n}
+				<div class="pkp_controllers_grid">
+					<a href="{url page="educativegate" op="index" status=$status}"{if $educativeGateFilter == $status} class="is-current"{/if}>
+						<span class="educativegate-total__number">{$n}</span>
+						<span class="{$egBadges[$status]}">{translate key="plugins.generic.educativeGate.status.`$status`"}</span>
+					</a>
+				</div>
+			{/foreach}
+		</div>
+
+		{if $educativeGateSelfStats && $educativeGateSelfStats.checked}
+			<div class="pkp_controllers_grid educativegate-grid educativegate-selfstats">
+				<div class="header"><h4>{translate key="plugins.generic.educativeGate.self.stats.title"}</h4></div>
+				<table>
+					<tbody>
+						<tr class="gridRow"><td>{translate key="plugins.generic.educativeGate.self.stats.checked"}</td><td class="educativegate-num"><strong>{$educativeGateSelfStats.checked}</strong></td></tr>
+						<tr class="gridRow"><td>{translate key="plugins.generic.educativeGate.self.stats.submitted"}</td><td class="educativegate-num"><strong>{$educativeGateSelfStats.submitted}</strong></td></tr>
+						<tr class="gridRow"><td>{translate key="plugins.generic.educativeGate.self.stats.notSubmitted"}</td><td class="educativegate-num"><strong>{$educativeGateSelfStats.notSubmitted}</strong></td></tr>
+						<tr class="gridRow"><td>{translate key="plugins.generic.educativeGate.self.stats.runs"}</td><td class="educativegate-num"><strong>{$educativeGateSelfStats.runs}</strong></td></tr>
+					</tbody>
+				</table>
+				<div class="footer"><p class="educativegate-muted">{translate key="plugins.generic.educativeGate.self.stats.note"}</p></div>
+			</div>
+		{/if}
+
+		<div class="pkp_controllers_grid educativegate-grid">
+			<div class="header">
+				<h4>{translate key="plugins.generic.educativeGate.dashboard.submissions"}{if $educativeGateFilter} · {translate key="plugins.generic.educativeGate.status.`$educativeGateFilter`"}{/if}</h4>
+				{if $educativeGateFilter}
+					<ul class="actions"><li><a class="pkp_button" href="{url page="educativegate" op="index"}">{translate key="plugins.generic.educativeGate.dashboard.showAll"}</a></li></ul>
+				{/if}
+			</div>
+			{if $educativeGateRows}
+				<div class="educativegate-scroll">
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">ID</th>
+							<th scope="col">{translate key="plugins.generic.educativeGate.dashboard.submission"}</th>
+							<th scope="col">EducativeGate</th>
+							<th scope="col" class="educativegate-num">{translate key="plugins.generic.educativeGate.checkName.language"}</th>
+							<th scope="col" class="educativegate-num">{translate key="plugins.generic.educativeGate.dashboard.foreignAuthors"}</th>
+							<th scope="col" class="educativegate-num">{translate key="plugins.generic.educativeGate.checkName.references"}</th>
+							<th scope="col">{translate key="plugins.generic.educativeGate.dashboard.checked"}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{foreach from=$educativeGateRows item=r}
+							<tr class="gridRow">
+								<td>{$r.submissionId}</td>
+								<td><a href="{$r.url|escape}#educativegate">{$r.title|escape|truncate:90}</a><div class="educativegate-muted">{$r.authors|escape}</div></td>
+								<td class="educativegate-nowrap">
+									<span class="{$egBadges[$r.status]|default:'pkpBadge'}">{translate key="plugins.generic.educativeGate.status.`$r.status`"}</span>
+									{if $r.editorAction}<div class="educativegate-muted">{translate key="plugins.generic.educativeGate.editorAction.`$r.editorAction`"}</div>{/if}
+								</td>
+								<td class="educativegate-num">{if isset($r.language)}{$r.language}%{else}—{/if}</td>
+								<td class="educativegate-num">{if isset($r.authorsScore)}{$r.authorsScore}{else}—{/if}</td>
+								<td class="educativegate-num">{if isset($r.references)}{$r.references}%{else}—{/if}</td>
+								<td class="educativegate-nowrap">{$r.date|escape}</td>
+							</tr>
+						{/foreach}
+					</tbody>
+				</table>
+				</div>
+			{else}
+				<div class="educativegate-body"><p>{translate key="plugins.generic.educativeGate.dashboard.empty"}</p></div>
+			{/if}
+		</div>
+
+		<div class="educativegate-columns">
+			<div class="pkp_controllers_grid educativegate-grid">
+				<div class="header"><h4>{translate key="plugins.generic.educativeGate.dashboard.perMonth"}</h4></div>
+				<table>
+					<thead><tr>
+						<th scope="col">{translate key="plugins.generic.educativeGate.dashboard.month"}</th>
+						{foreach from=$educativeGateTotals key=status item=n}<th scope="col" class="educativegate-num">{translate key="plugins.generic.educativeGate.status.`$status`"}</th>{/foreach}
+					</tr></thead>
+					<tbody>
+						{foreach from=$educativeGateMonths key=month item=counts}
+							<tr class="gridRow">
+								<td>{$month|escape}</td>
+								{foreach from=$educativeGateTotals key=status item=n}<td class="educativegate-num">{$counts[$status]|default:0}</td>{/foreach}
+							</tr>
+						{/foreach}
+					</tbody>
+				</table>
+			</div>
+			<div class="pkp_controllers_grid educativegate-grid">
+				<div class="header"><h4>{translate key="plugins.generic.educativeGate.dashboard.topReasons"}</h4></div>
+				{if $educativeGateReasons}
+					<table>
+						<tbody>
+							{foreach from=$educativeGateReasons item=reason}
+								<tr class="gridRow"><td>{$reason.label|escape}</td><td class="educativegate-num"><strong>{$reason.count}</strong></td></tr>
+							{/foreach}
+						</tbody>
+					</table>
+				{else}
+					<div class="educativegate-body"><p>—</p></div>
+				{/if}
+			</div>
+		</div>
+	</div>
+{/block}

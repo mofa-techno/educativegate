@@ -1,0 +1,863 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "plugins.generic.educativeGate.displayName"
+msgstr "EducativeGate"
+
+msgid "plugins.generic.educativeGate.description"
+msgstr "Screens every new submission before editors read it: English language, at least one foreign co-author, and citations made with a reference manager. Labels each submission Passed, Needs Revision or Not Eligible; the editor makes the decision."
+
+msgid "plugins.generic.educativeGate.status.pass"
+msgstr "Passed"
+
+msgid "plugins.generic.educativeGate.status.revise"
+msgstr "Needs Revision"
+
+msgid "plugins.generic.educativeGate.status.fail"
+msgstr "Not Eligible"
+
+msgid "plugins.generic.educativeGate.status.manual"
+msgstr "Check manually"
+
+msgid "plugins.generic.educativeGate.status.info"
+msgstr "Information"
+
+msgid "plugins.generic.educativeGate.status.skipped"
+msgstr "Not checked"
+
+msgid "plugins.generic.educativeGate.checkName.language"
+msgstr "English language"
+
+msgid "plugins.generic.educativeGate.checkName.authors"
+msgstr "Foreign co-author"
+
+msgid "plugins.generic.educativeGate.checkName.references"
+msgstr "Reference manager"
+
+msgid "plugins.generic.educativeGate.checkName.template"
+msgstr "Sections (Author Guidelines)"
+
+msgid "plugins.generic.educativeGate.checkName.wordCount"
+msgstr "Manuscript length"
+
+msgid "plugins.generic.educativeGate.checkName.abstractLength"
+msgstr "Abstract (100–150 words, no citations)"
+
+msgid "plugins.generic.educativeGate.checkName.scope"
+msgstr "Focus and scope"
+
+msgid "plugins.generic.educativeGate.checkName.anonymity"
+msgstr "Hidden identity"
+
+msgid "plugins.generic.educativeGate.checkName.duplicate"
+msgstr "Multiple submissions"
+
+msgid "plugins.generic.educativeGate.check.language.summary"
+msgstr "English {$percent}% of sentences"
+
+msgid "plugins.generic.educativeGate.check.language.noText"
+msgstr "No text could be read; check the language manually."
+
+msgid "plugins.generic.educativeGate.check.authors.summary"
+msgstr "Foreign co-authors with consistent data: {$count} ({$countries}); declared foreign: {$foreign}; required: {$min}"
+
+msgid "plugins.generic.educativeGate.check.authors.none"
+msgstr "All contributors are from the journal's country."
+
+msgid "plugins.generic.educativeGate.check.references.summary"
+msgstr "Citations from {$manager}: {$fields}/{$total} = {$percent}%"
+
+msgid "plugins.generic.educativeGate.check.references.noCitations"
+msgstr "No in-text citations were found."
+
+msgid "plugins.generic.educativeGate.check.references.notDocx"
+msgstr "The manuscript is a {$fileType} file, which keeps no citation field codes: check manually or ask for a .docx."
+
+msgid "plugins.generic.educativeGate.check.references.noFile"
+msgstr "No manuscript file was found."
+
+msgid "plugins.generic.educativeGate.check.template.ok"
+msgstr "All IMRaD sections found."
+
+msgid "plugins.generic.educativeGate.check.template.missing"
+msgstr "{$found} of {$total} sections found. Missing:"
+
+msgid "plugins.generic.educativeGate.check.wordCount.summary"
+msgstr "{$words} words (expected {$min}–{$max}, without references)"
+
+msgid "plugins.generic.educativeGate.check.abstractLength.summary"
+msgstr "{$words} words (expected {$min}–{$max})"
+
+msgid "plugins.generic.educativeGate.check.scope.match"
+msgstr "Matches the journal's topics: {$terms}"
+
+msgid "plugins.generic.educativeGate.check.scope.noMatch"
+msgstr "No journal topic found in the title, abstract or keywords."
+
+msgid "plugins.generic.educativeGate.check.anonymity.ok"
+msgstr "No author names found in the file."
+
+msgid "plugins.generic.educativeGate.check.anonymity.found"
+msgstr "Author names appear in the file or its properties: {$names}"
+
+msgid "plugins.generic.educativeGate.check.duplicate.none"
+msgstr "No other submission in progress by these authors."
+
+msgid "plugins.generic.educativeGate.check.duplicate.found"
+msgstr "{$count} other submission(s) in progress by the same authors: {$ids}"
+
+msgid "plugins.generic.educativeGate.check.noFileText"
+msgstr "Needs a readable manuscript file."
+
+msgid "plugins.generic.educativeGate.flag.noCountry"
+msgstr "Country not filled in"
+
+msgid "plugins.generic.educativeGate.flag.affiliationHome"
+msgstr "Affiliation looks like a home-country institution"
+
+msgid "plugins.generic.educativeGate.flag.emailHome"
+msgstr "E-mail domain is from the home country"
+
+msgid "plugins.generic.educativeGate.flag.orcidMissing"
+msgstr "ORCID missing"
+
+msgid "plugins.generic.educativeGate.flag.orcidInvalid"
+msgstr "ORCID invalid"
+
+msgid "plugins.generic.educativeGate.flag.allEmailsHome"
+msgstr "All author e-mail addresses end with the home-country domain."
+
+msgid "plugins.generic.educativeGate.evidence.emailCountry"
+msgstr "E-mail domain matches the country"
+
+msgid "plugins.generic.educativeGate.evidence.affiliationCountry"
+msgstr "Affiliation names the country"
+
+msgid "plugins.generic.educativeGate.evidence.orcid"
+msgstr "Valid ORCID"
+
+msgid "plugins.generic.educativeGate.evidence.foreignEmailHomeCountry"
+msgstr "Home-country author with a foreign e-mail domain (not counted)"
+
+msgid "plugins.generic.educativeGate.manager.mendeley"
+msgstr "Mendeley"
+
+msgid "plugins.generic.educativeGate.manager.zotero"
+msgstr "Zotero"
+
+msgid "plugins.generic.educativeGate.manager.endnote"
+msgstr "EndNote"
+
+msgid "plugins.generic.educativeGate.manager.word"
+msgstr "Word References"
+
+msgid "plugins.generic.educativeGate.part.title"
+msgstr "Title"
+
+msgid "plugins.generic.educativeGate.part.abstract"
+msgstr "Abstract"
+
+msgid "plugins.generic.educativeGate.part.keywords"
+msgstr "Keywords"
+
+msgid "plugins.generic.educativeGate.part.body"
+msgstr "Manuscript"
+
+msgid "plugins.generic.educativeGate.section.introduction"
+msgstr "Introduction"
+
+msgid "plugins.generic.educativeGate.section.method"
+msgstr "Method"
+
+msgid "plugins.generic.educativeGate.section.results"
+msgstr "Results"
+
+msgid "plugins.generic.educativeGate.section.discussion"
+msgstr "Discussion"
+
+msgid "plugins.generic.educativeGate.section.conclusion"
+msgstr "Conclusion"
+
+msgid "plugins.generic.educativeGate.section.references"
+msgstr "References"
+
+msgid "plugins.generic.educativeGate.trigger.submit"
+msgstr "after submission"
+
+msgid "plugins.generic.educativeGate.trigger.revision"
+msgstr "after a revised file was uploaded"
+
+msgid "plugins.generic.educativeGate.trigger.manual"
+msgstr "re-checked by an editor"
+
+msgid "plugins.generic.educativeGate.editorAction.ignored"
+msgstr "Editor chose to ignore and continue"
+
+msgid "plugins.generic.educativeGate.editorAction.emailed"
+msgstr "Revision e-mail sent to the author"
+
+msgid "plugins.generic.educativeGate.report.title"
+msgstr "EducativeGate Report"
+
+msgid "plugins.generic.educativeGate.report.recommendationOnly"
+msgstr "EducativeGate gives a recommendation. The decision stays with the editor."
+
+msgid "plugins.generic.educativeGate.report.none"
+msgstr "This submission has not been screened yet. The check runs automatically after submission; use Re-check to run it now."
+
+msgid "plugins.generic.educativeGate.report.checkedAt"
+msgstr "Checked {$date}"
+
+msgid "plugins.generic.educativeGate.report.file"
+msgstr "File"
+
+msgid "plugins.generic.educativeGate.report.check"
+msgstr "Check"
+
+msgid "plugins.generic.educativeGate.report.status"
+msgstr "Status"
+
+msgid "plugins.generic.educativeGate.report.result"
+msgstr "Result and evidence"
+
+msgid "plugins.generic.educativeGate.report.optionalInfo"
+msgstr "Optional, information only"
+
+msgid "plugins.generic.educativeGate.report.optionalAffects"
+msgstr "Optional, affects the label"
+
+msgid "plugins.generic.educativeGate.report.indonesianAbstract"
+msgstr "An Indonesian abstract was found at paragraph {$paragraph}:"
+
+msgid "plugins.generic.educativeGate.report.metadataOnly"
+msgstr "Only the metadata was checked (the file text could not be read)."
+
+msgid "plugins.generic.educativeGate.report.nonEnglish"
+msgstr "Sentences not in English ({$count} shown)"
+
+msgid "plugins.generic.educativeGate.report.manualCitations"
+msgstr "Citations typed by hand: {$count}"
+
+msgid "plugins.generic.educativeGate.report.notAccepted"
+msgstr "Citations from a reference manager the journal does not accept: {$count}"
+
+msgid "plugins.generic.educativeGate.report.referenceCount"
+msgstr "References: {$count}"
+
+msgid "plugins.generic.educativeGate.report.recent"
+msgstr "{$percent}% from the last 10 years"
+
+msgid "plugins.generic.educativeGate.report.manualSamples"
+msgstr "Examples of typed citations"
+
+msgid "plugins.generic.educativeGate.report.history"
+msgstr "Check history"
+
+msgid "plugins.generic.educativeGate.action.recheck"
+msgstr "Re-check"
+
+msgid "plugins.generic.educativeGate.action.sendEmail"
+msgstr "Send Revision E-mail"
+
+msgid "plugins.generic.educativeGate.action.sendEmail.confirm"
+msgstr "Send the EducativeGate result e-mail to the author now?"
+
+msgid "plugins.generic.educativeGate.action.ignore"
+msgstr "Ignore & Continue"
+
+msgid "plugins.generic.educativeGate.log.checked"
+msgstr "EducativeGate: {$status} ({$trigger})."
+
+msgid "plugins.generic.educativeGate.log.emailSent"
+msgstr "EducativeGate: result e-mail ({$status}) sent to the author."
+
+msgid "plugins.generic.educativeGate.log.ignored"
+msgstr "EducativeGate: the editor ignored the recommendation ({$status}) and continued."
+
+msgid "plugins.generic.educativeGate.dashboard.title"
+msgstr "EducativeGate Recap"
+
+msgid "plugins.generic.educativeGate.dashboard.submissions"
+msgstr "Screened submissions"
+
+msgid "plugins.generic.educativeGate.dashboard.submission"
+msgstr "Submission"
+
+msgid "plugins.generic.educativeGate.dashboard.foreignAuthors"
+msgstr "Foreign authors"
+
+msgid "plugins.generic.educativeGate.dashboard.checked"
+msgstr "Checked"
+
+msgid "plugins.generic.educativeGate.dashboard.showAll"
+msgstr "show all"
+
+msgid "plugins.generic.educativeGate.dashboard.empty"
+msgstr "No submissions have been screened yet."
+
+msgid "plugins.generic.educativeGate.dashboard.perMonth"
+msgstr "Submissions per month"
+
+msgid "plugins.generic.educativeGate.dashboard.month"
+msgstr "Month"
+
+msgid "plugins.generic.educativeGate.dashboard.topReasons"
+msgstr "Most frequent reasons"
+
+msgid "plugins.generic.educativeGate.wizard.noForeignAuthor"
+msgstr "Jurnal Educative requires at least {$min} co-author from another country. Add the contributor and fill in their country."
+
+msgid "plugins.generic.educativeGate.checklist.items"
+msgstr "<li>The manuscript is written in English (title, abstract, keywords and full text).</li><li>At least one co-author is affiliated with an institution outside Indonesia, and their country, affiliation and institutional e-mail are filled in.</li><li>Citations and references are inserted with a reference manager (Mendeley, Zotero or EndNote) and the manuscript is uploaded as a .docx file. Guides: <a href=\"https://www.zotero.org/support/word_processor_plugin_usage\">Zotero</a>, <a href=\"https://www.mendeley.com/guides/mendeley-cite\">Mendeley Cite</a>.</li>"
+
+msgid "plugins.generic.educativeGate.email.revise.subject"
+msgstr "[{$journalName}] Your submission #{$submissionId} needs revision before review"
+
+msgid "plugins.generic.educativeGate.email.revise.body"
+msgstr "Dear {$authorName},\n\nThank you for submitting \"{$submissionTitle}\" to {$journalName}. Before it can be sent for peer review, our initial screening found the following points that need attention:\n\n{$reasons}\n\nPlease upload a revised manuscript that addresses these points. The screening is run again automatically when the revised file is uploaded.\n\nKind regards,\n{$editorialContactSignature}\n{$journalUrl}"
+
+msgid "plugins.generic.educativeGate.email.fail.subject"
+msgstr "[{$journalName}] Your submission #{$submissionId} does not meet the submission requirements"
+
+msgid "plugins.generic.educativeGate.email.fail.body"
+msgstr "Dear {$authorName},\n\nThank you for submitting \"{$submissionTitle}\" to {$journalName}. Unfortunately the manuscript does not meet the journal's basic submission requirements:\n\n{$reasons}\n\nThe journal requires manuscripts in English, written together with at least one co-author from outside Indonesia, with citations made in a reference manager (Mendeley, Zotero or EndNote). You are welcome to submit again once these requirements are met.\n\nKind regards,\n{$editorialContactSignature}\n{$journalUrl}"
+
+msgid "plugins.generic.educativeGate.email.reason.language"
+msgstr "Language: only {$percent}% of the text is in English. Translate every part of the manuscript, including the abstract, into English and remove any Indonesian abstract."
+
+msgid "plugins.generic.educativeGate.email.reason.language.manual"
+msgstr "Language: we could not read the manuscript text. Please upload the manuscript as a .docx file."
+
+msgid "plugins.generic.educativeGate.email.reason.authors"
+msgstr "Co-authors: the journal requires at least {$min} co-author from another country with consistent data (country, affiliation and institutional e-mail). Found: {$count}. Please complete or correct the contributor details."
+
+msgid "plugins.generic.educativeGate.email.reason.references"
+msgstr "Citations: only {$percent}% of the in-text citations were inserted with a reference manager. Insert all citations and the reference list with Mendeley, Zotero or EndNote instead of typing them."
+
+msgid "plugins.generic.educativeGate.email.reason.references.manual"
+msgstr "Citations: the reference-manager citations can only be verified in a .docx file. Please upload the manuscript as .docx with the citation fields kept (do not convert them to plain text)."
+
+msgid "plugins.generic.educativeGate.email.reason.anonymity"
+msgstr "Blind review: author names appear in the manuscript or in the file properties ({$names}). Remove them, including from File → Info → Properties."
+
+msgid "plugins.generic.educativeGate.settings.description"
+msgstr "These rules are used for every new submission. EducativeGate only recommends; the editor decides."
+
+msgid "plugins.generic.educativeGate.settings.langThreshold.description"
+msgstr "Share of sentences in English: at or above the first value is Passed, at or above the second is Needs Revision, below it is Not Eligible."
+
+msgid "plugins.generic.educativeGate.settings.passThreshold"
+msgstr "Passed from (%)"
+
+msgid "plugins.generic.educativeGate.settings.reviseThreshold"
+msgstr "Needs Revision from (%)"
+
+msgid "plugins.generic.educativeGate.settings.homeCountry"
+msgstr "Journal's country (not counted as foreign)"
+
+msgid "plugins.generic.educativeGate.settings.minForeignAuthors"
+msgstr "Minimum number of foreign authors"
+
+msgid "plugins.generic.educativeGate.settings.checkEmailDomain"
+msgstr "Check the authors' e-mail domains"
+
+msgid "plugins.generic.educativeGate.settings.requireOrcid"
+msgstr "Require a valid ORCID for foreign authors"
+
+msgid "plugins.generic.educativeGate.settings.blockWithoutForeignAuthor"
+msgstr "Early warning: stop the submission wizard when no contributor is from another country"
+
+msgid "plugins.generic.educativeGate.settings.refPassThreshold"
+msgstr "Passed when citations from a reference manager are at least (%)"
+
+msgid "plugins.generic.educativeGate.settings.acceptedManagers"
+msgstr "Accepted reference managers"
+
+msgid "plugins.generic.educativeGate.settings.requireDocx"
+msgstr "Require a .docx manuscript (a PDF is marked Needs Revision / check manually)"
+
+msgid "plugins.generic.educativeGate.settings.optional"
+msgstr "Optional checks"
+
+msgid "plugins.generic.educativeGate.settings.optional.description"
+msgstr "Shown to editors as information; they do not change the label, except Hidden identity."
+
+msgid "plugins.generic.educativeGate.settings.min"
+msgstr "Minimum words"
+
+msgid "plugins.generic.educativeGate.settings.max"
+msgstr "Maximum words"
+
+msgid "plugins.generic.educativeGate.settings.scopeTerms"
+msgstr "Journal topics (comma separated)"
+
+msgid "plugins.generic.educativeGate.settings.checkAnonymity"
+msgstr "Hidden identity (blind review) — marks Needs Revision"
+
+msgid "plugins.generic.educativeGate.settings.workflow"
+msgstr "Workflow"
+
+msgid "plugins.generic.educativeGate.settings.decisionMode"
+msgstr "Decision mode: recommendation only. EducativeGate never declines a submission by itself."
+
+msgid "plugins.generic.educativeGate.settings.recheckOnRevision"
+msgstr "Re-check automatically when the author uploads a revision"
+
+msgid "plugins.generic.educativeGate.settings.autoEmail"
+msgstr "Send the result e-mail to the author automatically (otherwise the editor sends it from the report)"
+
+msgid "plugins.generic.educativeGate.settings.addToChecklist"
+msgstr "Add the three EducativeGate requirements to the Submission Checklist now"
+
+msgid "plugins.generic.educativeGate.settings.emails"
+msgstr "E-mail templates"
+
+msgid "plugins.generic.educativeGate.settings.emails.description"
+msgstr "Variables: {$authorName}, {$editorName}, {$submissionTitle}, {$submissionId}, {$journalName}, {$journalUrl}, {$reasons}, {$editorialContactSignature} (the signature of the editor assigned to the submission)."
+
+msgid "plugins.generic.educativeGate.settings.emailSubject"
+msgstr "Subject"
+
+msgid "plugins.generic.educativeGate.settings.emailBody"
+msgstr "Body"
+
+msgid "plugins.generic.educativeGate.settings.percentInvalid"
+msgstr "Enter a percentage from 0 to 100."
+
+msgid "plugins.generic.educativeGate.settings.thresholdOrder"
+msgstr "The Needs Revision threshold must not be higher than the Passed threshold."
+
+msgid "plugins.generic.educativeGate.settings.countryInvalid"
+msgstr "Choose a country."
+
+msgid "plugins.generic.educativeGate.settings.numberInvalid"
+msgstr "Enter a whole number."
+
+msgid "plugins.generic.educativeGate.trigger.stage"
+msgstr "started from the Submission stage"
+
+msgid "plugins.generic.educativeGate.stage.start"
+msgstr "Start EducativeGate"
+
+msgid "plugins.generic.educativeGate.stage.restart"
+msgstr "Run EducativeGate again"
+
+msgid "plugins.generic.educativeGate.stage.intro"
+msgstr "Screens this submission: English language, a foreign co-author and citations made with a reference manager. The result is a recommendation; the editor decides."
+
+msgid "plugins.generic.educativeGate.stage.progress"
+msgstr "EducativeGate progress"
+
+msgid "plugins.generic.educativeGate.stage.waiting"
+msgstr "Waiting"
+
+msgid "plugins.generic.educativeGate.stage.running"
+msgstr "Checking…"
+
+msgid "plugins.generic.educativeGate.stage.error"
+msgstr "This step failed. Try again; if it keeps failing, check the server's error log."
+
+msgid "plugins.generic.educativeGate.stage.last"
+msgstr "Last checked {$date} by {$by}: {$status}"
+
+msgid "plugins.generic.educativeGate.stage.step.read"
+msgstr "Read the manuscript"
+
+msgid "plugins.generic.educativeGate.stage.step.extra"
+msgstr "Additional checks"
+
+msgid "plugins.generic.educativeGate.stage.step.save"
+msgstr "Save the report"
+
+msgid "plugins.generic.educativeGate.stage.read.summary"
+msgstr "{$file} ({$type}) · {$words} words · {$authors} contributors"
+
+msgid "plugins.generic.educativeGate.stage.extra.none"
+msgstr "No additional checks are switched on."
+
+msgid "plugins.generic.educativeGate.stage.done.pass"
+msgstr "The submission meets the three requirements and can go on to review."
+
+msgid "plugins.generic.educativeGate.stage.done.revise"
+msgstr "Some points need revision before review."
+
+msgid "plugins.generic.educativeGate.stage.done.fail"
+msgstr "The submission does not meet the basic requirements."
+
+msgid "plugins.generic.educativeGate.stage.openReport"
+msgstr "Open the full report"
+
+msgid "plugins.generic.educativeGate.stage.read.summaryShort"
+msgstr "{$file} ({$type}) · {$authors} contributors"
+
+msgid "plugins.generic.educativeGate.author.title"
+msgstr "Initial screening (EducativeGate)"
+
+msgid "plugins.generic.educativeGate.author.sent"
+msgstr "Sent by the editor on {$date}"
+
+msgid "plugins.generic.educativeGate.author.result.pass"
+msgstr "Your submission meets the journal's basic requirements."
+
+msgid "plugins.generic.educativeGate.author.result.revise"
+msgstr "Please revise the points below before your submission can go on to review."
+
+msgid "plugins.generic.educativeGate.author.result.fail"
+msgstr "Your submission does not meet the journal's basic requirements yet. See the points below."
+
+msgid "plugins.generic.educativeGate.author.note"
+msgstr "After you upload a revised file, the screening runs again automatically; the editor will review the new result."
+
+msgid "plugins.generic.educativeGate.stage.email.title"
+msgstr "E-mail to the author"
+
+msgid "plugins.generic.educativeGate.stage.email.notSent"
+msgstr "not sent yet"
+
+msgid "plugins.generic.educativeGate.stage.email.sentAt"
+msgstr "sent {$date}"
+
+msgid "plugins.generic.educativeGate.stage.email.open"
+msgstr "Preview and send e-mail"
+
+msgid "plugins.generic.educativeGate.stage.email.to"
+msgstr "To"
+
+msgid "plugins.generic.educativeGate.stage.email.send"
+msgstr "Send e-mail to the author"
+
+msgid "plugins.generic.educativeGate.stage.email.loading"
+msgstr "Please wait…"
+
+msgid "plugins.generic.educativeGate.stage.email.sentNow"
+msgstr "E-mail sent"
+
+msgid "plugins.generic.educativeGate.stage.email.failed"
+msgstr "The e-mail could not be sent. Check the journal's e-mail settings."
+
+msgid "plugins.generic.educativeGate.stage.email.notNeeded"
+msgstr "The latest result is Passed; there is nothing to send."
+
+msgid "plugins.generic.educativeGate.log.declined"
+msgstr "EducativeGate: the submission was declined with the EducativeGate message ({$status})."
+
+msgid "plugins.generic.educativeGate.editorAction.declined"
+msgstr "Declined with the EducativeGate message"
+
+msgid "plugins.generic.educativeGate.settings.declineWithEducativeGate"
+msgstr "Fill the Decline Submission e-mail with the EducativeGate message when the result is Not Eligible"
+
+msgid "plugins.generic.educativeGate.stage.decline.button"
+msgstr "Decline with the EducativeGate message"
+
+msgid "plugins.generic.educativeGate.stage.decline.hint"
+msgstr "Opens OJS's Decline Submission with the EducativeGate reasons already in the e-mail. You can edit the message before you record the decision."
+
+msgid "plugins.generic.educativeGate.stage.decline.missing"
+msgstr "This decision is not available here. Assign an editor to the Submission stage first, and check that the submission has not been decided yet."
+
+msgid "plugins.generic.educativeGate.stage.bySystem"
+msgstr "the system (on submission)"
+
+msgid "plugins.generic.educativeGate.stage.assignFirst"
+msgstr "Assign an editor to the Submission stage first (Participants → Assign). Then you can run EducativeGate, e-mail the author and decline, so it is clear who handles this submission."
+
+msgid "plugins.generic.educativeGate.stage.review.button"
+msgstr "Send to Review"
+
+msgid "plugins.generic.educativeGate.stage.review.hint"
+msgstr "The submission passed EducativeGate. Opens OJS's Send to Review, where you choose the files for reviewers and notify the author."
+
+msgid "plugins.generic.educativeGate.stage.autorun"
+msgstr "An editor was assigned: EducativeGate is running automatically."
+
+msgid "plugins.generic.educativeGate.settings.autoRunOnAssign"
+msgstr "Run EducativeGate automatically when an editor is assigned in the Submission stage"
+
+msgid "plugins.generic.educativeGate.checkName.authorFormat"
+msgstr "Author names and affiliations"
+
+msgid "plugins.generic.educativeGate.checkName.keywords"
+msgstr "Keywords (3–5, separated by ;)"
+
+msgid "plugins.generic.educativeGate.checkName.referenceList"
+msgstr "Reference list (min. 25, DOI, APA 7th)"
+
+msgid "plugins.generic.educativeGate.checkName.content"
+msgstr "Introduction and Methods content"
+
+msgid "plugins.generic.educativeGate.check.guideline.ok"
+msgstr "Follows the Author Guidelines."
+
+msgid "plugins.generic.educativeGate.check.guideline.issues"
+msgstr "{$count} point(s) do not follow the Author Guidelines."
+
+msgid "plugins.generic.educativeGate.check.referenceList.summary"
+msgstr "{$count} references (minimum {$min}); {$doi}% with DOI; {$apa}% in APA style"
+
+msgid "plugins.generic.educativeGate.issue.nameTitle"
+msgstr "{$name}: remove academic titles and degrees from the author name."
+
+msgid "plugins.generic.educativeGate.issue.nameSingle"
+msgstr "{$name}: write the full name (at least two words)."
+
+msgid "plugins.generic.educativeGate.issue.nameAbbreviated"
+msgstr "{$name}: do not abbreviate the family name."
+
+msgid "plugins.generic.educativeGate.issue.affiliationMissing"
+msgstr "{$name}: the affiliation is missing."
+
+msgid "plugins.generic.educativeGate.issue.affiliationNoCountry"
+msgstr "{$name}: the affiliation does not state the country."
+
+msgid "plugins.generic.educativeGate.issue.abstractWords"
+msgstr "Abstract length is {$name} words."
+
+msgid "plugins.generic.educativeGate.issue.abstractCitation"
+msgstr "The abstract contains a citation ({$name}); the abstract must stand alone."
+
+msgid "plugins.generic.educativeGate.issue.keywordsMissing"
+msgstr "No \"Keywords:\" line was found in the manuscript."
+
+msgid "plugins.generic.educativeGate.issue.keywordsComma"
+msgstr "Keywords are separated by commas; use semicolons (;): {$name}"
+
+msgid "plugins.generic.educativeGate.issue.sectionMissing"
+msgstr "Section missing: {$name}."
+
+msgid "plugins.generic.educativeGate.issue.referencesFew"
+msgstr "Too few references: {$name} (minimum)."
+
+msgid "plugins.generic.educativeGate.issue.introGap"
+msgstr "Introduction: no gap or novelty statement was found."
+
+msgid "plugins.generic.educativeGate.issue.introObjective"
+msgstr "Introduction: the research objectives were not found."
+
+msgid "plugins.generic.educativeGate.issue.methodParticipants"
+msgstr "Methods: participants or subjects are not described."
+
+msgid "plugins.generic.educativeGate.issue.methodDataCollection"
+msgstr "Methods: data collection is not described."
+
+msgid "plugins.generic.educativeGate.issue.methodInstrument"
+msgstr "Methods: instruments are not described."
+
+msgid "plugins.generic.educativeGate.issue.methodAnalysis"
+msgstr "Methods: data analysis is not described."
+
+msgid "plugins.generic.educativeGate.section.acknowledgment"
+msgstr "Acknowledgment"
+
+msgid "plugins.generic.educativeGate.email.reason.authorFormat"
+msgstr "Author details: write each author's full name without academic titles and state the country in every affiliation, as required by the Author Guidelines."
+
+msgid "plugins.generic.educativeGate.email.reason.abstractLength"
+msgstr "Abstract: the abstract must be {$min}–{$max} words and contain no citations (it has {$words} words)."
+
+msgid "plugins.generic.educativeGate.email.reason.keywords"
+msgstr "Keywords: give 3–5 keywords separated by semicolons (;), not commas."
+
+msgid "plugins.generic.educativeGate.email.reason.referenceList"
+msgstr "References: cite at least {$min} references (you have {$count}), give DOIs where available and use APA 7th style (Mendeley is recommended)."
+
+msgid "plugins.generic.educativeGate.email.reason.template"
+msgstr "Structure: use the journal's sections — Introduction, Materials and Methods, Results and Discussion, Conclusions, References — as in the article template."
+
+msgid "plugins.generic.educativeGate.settings.guidelines"
+msgstr "Author Guidelines"
+
+msgid "plugins.generic.educativeGate.settings.guidelines.description"
+msgstr "Checks from the journal's Author Guidelines: author names and affiliations, abstract (100–150 words, no citations), keywords separated by semicolons, required sections, at least 25 references with DOI in APA 7th style, and the content of the Introduction and Methods (information only)."
+
+msgid "plugins.generic.educativeGate.settings.guidelineAffectsLabel"
+msgstr "Points that do not follow the Author Guidelines mark the submission Needs Revision (otherwise information only)"
+
+msgid "plugins.generic.educativeGate.settings.refMinCount"
+msgstr "Minimum number of references"
+
+msgid "plugins.generic.educativeGate.stage.email.from"
+msgstr "From"
+
+msgid "plugins.generic.educativeGate.issue.keywordsCount"
+msgstr "Number of keywords: {$name}."
+
+msgid "plugins.generic.educativeGate.settings.keywordsCount"
+msgstr "Number of keywords"
+
+msgid "plugins.generic.educativeGate.settings.minCount"
+msgstr "Minimum"
+
+msgid "plugins.generic.educativeGate.settings.maxCount"
+msgstr "Maximum"
+
+msgid "plugins.generic.educativeGate.settings.authorSelfCheck"
+msgstr "Let authors check their manuscript with EducativeGate on the last step of the submission (advice only; they can still submit)"
+
+msgid "plugins.generic.educativeGate.self.title"
+msgstr "EducativeGate: check your manuscript"
+
+msgid "plugins.generic.educativeGate.self.run"
+msgstr "Check my manuscript"
+
+msgid "plugins.generic.educativeGate.self.again"
+msgstr "Check again"
+
+msgid "plugins.generic.educativeGate.self.running"
+msgstr "Checking your manuscript…"
+
+msgid "plugins.generic.educativeGate.self.intro"
+msgstr "Before you finish, EducativeGate checks the requirements of the journal: English manuscript, at least one co-author from another country, citations made with a reference manager, and the Author Guidelines. This is advice only: you can still submit, and the editor makes the decision."
+
+msgid "plugins.generic.educativeGate.self.whatToDo"
+msgstr "Result and what to do"
+
+msgid "plugins.generic.educativeGate.self.howToFix"
+msgstr "To fix something, go back to step 2 (upload a corrected file) or step 3 (title, abstract, keywords and contributors), then return to this step. The check runs again automatically."
+
+msgid "plugins.generic.educativeGate.self.result.pass"
+msgstr "Your manuscript meets the screening requirements."
+
+msgid "plugins.generic.educativeGate.self.result.revise"
+msgstr "Some requirements are not met yet. Please fix them before you submit, so the editor can process your manuscript faster."
+
+msgid "plugins.generic.educativeGate.self.result.fail"
+msgstr "Your manuscript does not meet a main requirement yet. You can still submit, but the editor will probably decline it unless it is fixed."
+
+msgid "plugins.generic.educativeGate.self.off"
+msgstr "The self-check is switched off for this journal."
+
+msgid "plugins.generic.educativeGate.self.submitted"
+msgstr "This submission has already been submitted."
+
+msgid "plugins.generic.educativeGate.self.editorInfo"
+msgstr "The author checked this manuscript {$count} time(s) before submitting (last: {$date}):"
+
+msgid "plugins.generic.educativeGate.self.stats.title"
+msgstr "Authors' self-check"
+
+msgid "plugins.generic.educativeGate.self.stats.checked"
+msgstr "Manuscripts checked by their authors"
+
+msgid "plugins.generic.educativeGate.self.stats.submitted"
+msgstr "… then submitted"
+
+msgid "plugins.generic.educativeGate.self.stats.notSubmitted"
+msgstr "… not submitted (still a draft or abandoned)"
+
+msgid "plugins.generic.educativeGate.self.stats.runs"
+msgstr "Self-checks run in total"
+
+msgid "plugins.generic.educativeGate.self.stats.note"
+msgstr "Unsubmitted drafts are not counted by OJS as submissions. Keep this in mind when reading the acceptance rate."
+
+msgid "plugins.generic.educativeGate.trigger.selfcheck"
+msgstr "Author self-check"
+
+msgid "plugins.generic.educativeGate.compare.title"
+msgstr "Before and after"
+
+msgid "plugins.generic.educativeGate.compare.summary"
+msgstr "Compared with the check of {$date}: {$improved} fixed, {$worse} worse, {$open} still to fix."
+
+msgid "plugins.generic.educativeGate.compare.openList"
+msgstr "Still to fix: {$checks}."
+
+msgid "plugins.generic.educativeGate.compare.files"
+msgstr "(file: {$before} → {$after})"
+
+msgid "plugins.generic.educativeGate.compare.before"
+msgstr "Before"
+
+msgid "plugins.generic.educativeGate.compare.after"
+msgstr "Now"
+
+msgid "plugins.generic.educativeGate.compare.change"
+msgstr "Change"
+
+msgid "plugins.generic.educativeGate.compare.change.improved"
+msgstr "Fixed"
+
+msgid "plugins.generic.educativeGate.compare.change.worse"
+msgstr "Worse"
+
+msgid "plugins.generic.educativeGate.compare.change.open"
+msgstr "Not fixed yet"
+
+msgid "plugins.generic.educativeGate.compare.change.new"
+msgstr "New check"
+
+msgid "plugins.generic.educativeGate.compare.emailFixed"
+msgstr "Already fixed since the previous check: {$checks}. Thank you."
+
+msgid "plugins.generic.educativeGate.compare.emailStill"
+msgstr "Still to fix:"
+
+msgid "plugins.generic.educativeGate.report.details"
+msgstr "Details of this check"
+
+msgid "plugins.generic.educativeGate.stage.discuss.button"
+msgstr "Ask for a revision in a discussion"
+
+msgid "plugins.generic.educativeGate.stage.discuss.hint"
+msgstr "Opens Add discussion (Pre-Review Discussions) with the EducativeGate reasons already written and the authors ticked as participants. You can edit the message before you send it. The author replies with the revised file attached."
+
+msgid "plugins.generic.educativeGate.stage.discuss.missing"
+msgstr "Add discussion is not available here. Assign an editor to the Submission stage first, then reload the page."
+
+msgid "plugins.generic.educativeGate.discussion.subject"
+msgstr "Initial screening (EducativeGate): please upload a revised manuscript"
+
+msgid "plugins.generic.educativeGate.discussion.body"
+msgstr "Dear {$authorName},\n\nThank you for submitting \"{$submissionTitle}\" to {$journalName}. Before it can be sent for peer review, our initial screening found the following points that need attention:\n\n{$reasons}\n\nPlease reply to this discussion and attach the revised manuscript (.docx). If the contributor details need correcting (for example the co-author's country, affiliation or institutional e-mail), please tell us in your reply.\n\nKind regards,\n{$editorialContactSignature}"
+
+msgid "plugins.generic.educativeGate.log.discussion"
+msgstr "EducativeGate: the editor asked the authors for a revision in a discussion ({$status})."
+
+msgid "plugins.generic.educativeGate.editorAction.discussion"
+msgstr "Revision requested in a discussion"
+
+msgid "plugins.generic.educativeGate.stage.files.title"
+msgstr "Revised files from discussions"
+
+msgid "plugins.generic.educativeGate.stage.files.move"
+msgstr "Move to Submission Files"
+
+msgid "plugins.generic.educativeGate.stage.files.moved"
+msgstr "In Submission Files"
+
+msgid "plugins.generic.educativeGate.stage.files.hint"
+msgstr "Manuscript files the authors attached in Pre-Review Discussions. Moving one puts a copy in Submission Files as Article Text (the discussion keeps its attachment). EducativeGate does not run by itself: press Run EducativeGate again when you are ready."
+
+msgid "plugins.generic.educativeGate.stage.files.moving"
+msgstr "Moving the file…"
+
+msgid "plugins.generic.educativeGate.stage.files.movedNow"
+msgstr "The file is now in Submission Files. Press Run EducativeGate again to check it."
+
+msgid "plugins.generic.educativeGate.stage.files.failed"
+msgstr "The file could not be moved. Reload the page and try again."
+
+msgid "plugins.generic.educativeGate.log.fileMoved"
+msgstr "EducativeGate: the editor moved the revised file \"{$name}\" from a discussion to Submission Files."
+
+msgid "plugins.generic.educativeGate.check.authors.fileOnly"
+msgstr "No co-author from another country in the contributor details, but the manuscript lists {$fileCount} ({$fileCountries}). Add them under Contributors."
+
+msgid "plugins.generic.educativeGate.issue.authorInFileOnly"
+msgstr "{$name} is written in the manuscript but is missing from the contributor details. Add them under Contributors with country, affiliation and institutional e-mail."
+
+msgid "plugins.generic.educativeGate.evidence.fileCountry"
+msgstr "same country in the manuscript's author block"
+
+msgid "plugins.generic.educativeGate.report.fileAuthors"
+msgstr "Authors written in the manuscript file"
+
+msgid "plugins.generic.educativeGate.report.notInMetadata"
+msgstr "not in the contributor details"

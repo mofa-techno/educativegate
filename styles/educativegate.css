@@ -1,0 +1,454 @@
+/**
+ * EducativeGate — styles that complete OJS 3.3's own components.
+ *
+ * The panels, tables and badges use OJS classes (pkp_controllers_grid,
+ * gridRow, pkpBadge, pkp_button, pkp_spinner). This file only adds what OJS
+ * has no component for (progress bar, step icons, notes), with OJS's palette:
+ *   primary #006798 · yes #00B24E · no/offset #D00A6C · review #e08914
+ *   text-light rgba(0,0,0,.54) · borders #ddd / #eee · radius 2px
+ */
+
+/* Grid panels (Submission stage, author dashboard, EducativeGate tab, recap) */
+.educativegate-grid {
+	margin-bottom: 1rem;
+}
+
+/* Column headings: left-aligned, as in OJS grids */
+.educativegate-grid thead th {
+	text-align: left;
+}
+
+.educativegate-grid thead th.educativegate-num {
+	text-align: right;
+}
+
+.educativegate-grid .header h4 .educativegate-version {
+	margin-left: 0.5rem;
+	font-size: 0.75rem;
+	font-weight: 400;
+	color: rgba(0, 0, 0, 0.54);
+}
+
+.educativegate-grid .header .educativegate-meta {
+	display: inline-block;
+	margin-left: 0.5rem;
+	font-size: 0.75rem;
+	color: rgba(0, 0, 0, 0.54);
+}
+
+.educativegate-grid .educativegate-body .educativegate-last {
+	font-size: 0.75rem;
+}
+
+.educativegate-grid .educativegate-body {
+	padding: 1rem;
+	font-size: 0.875rem;
+	line-height: 1.5rem;
+}
+
+.educativegate-grid .educativegate-body p {
+	margin: 0 0 0.75rem;
+}
+
+.educativegate-grid .educativegate-body p:last-child {
+	margin-bottom: 0;
+}
+
+.educativegate-grid .educativegate-muted {
+	color: rgba(0, 0, 0, 0.54);
+}
+
+.educativegate-grid .footer {
+	padding: 0.75rem 1rem 1rem;
+	font-size: 0.875rem;
+	line-height: 1.5rem;
+}
+
+.educativegate-grid .footer > p {
+	margin: 0;
+}
+
+/* Links in grid rows, as in OJS grids: no underline until hover */
+.educativegate-grid tbody a {
+	text-decoration: none;
+}
+
+.educativegate-grid tbody a:hover,
+.educativegate-grid tbody a:focus {
+	text-decoration: underline;
+}
+
+.educativegate-grid td ul {
+	margin: 0.25rem 0 0;
+	padding-left: 1.25rem;
+}
+
+.educativegate-grid .educativegate-col-status {
+	width: 11rem;
+	white-space: nowrap;
+}
+
+.educativegate-grid .educativegate-col-name {
+	width: 13rem;
+}
+
+.educativegate-grid .educativegate-col-name .educativegate-small {
+	display: block;
+}
+
+/* Badges: OJS pkpBadge + the review-stage orange for "Needs Revision" */
+.pkpBadge.educativegate-badge--revise {
+	border-color: #e08914;
+	background-color: #e08914;
+	color: #fff;
+}
+
+/* Status icon before a badge */
+.educativegate-icon {
+	display: inline-block;
+	width: 1.25rem;
+	font-weight: 700;
+	text-align: center;
+	color: #bbb;
+}
+
+.educativegate-tone--pass { color: #00B24E; }
+.educativegate-tone--revise,
+.educativegate-tone--manual { color: #e08914; }
+.educativegate-tone--fail { color: #D00A6C; }
+.educativegate-tone--info,
+.educativegate-tone--skipped { color: rgba(0, 0, 0, 0.54); }
+
+/* Notes and the result line: OJS 3.3's pkpNotification (white box, coloured
+   border with a bar on the left) */
+.educativegate-note,
+.educativegate-result {
+	position: relative;
+	margin: 0 0 0.75rem;
+	padding: 0.5rem 0.75rem;
+	background: #fff;
+	border: 1px solid #006798;
+	border-radius: 2px;
+	box-shadow: inset 0.25rem 0 0 #006798;
+	font-size: 0.875rem;
+	line-height: 1.6em;
+}
+
+.educativegate-result {
+	margin-bottom: 0;
+}
+
+.educativegate-note--warn,
+.educativegate-result.educativegate-tone-border--revise,
+.educativegate-result.educativegate-tone-border--manual {
+	border-color: #e08914;
+	box-shadow: inset 0.25rem 0 0 #e08914;
+}
+
+.educativegate-result.educativegate-tone-border--pass {
+	border-color: #00B24E;
+	box-shadow: inset 0.25rem 0 0 #00B24E;
+}
+
+.educativegate-result.educativegate-tone-border--fail {
+	border-color: #D00A6C;
+	box-shadow: inset 0.25rem 0 0 #D00A6C;
+}
+
+.educativegate-result .pkpBadge {
+	margin-right: 0.25rem;
+}
+
+/* "Additional checks": one line per check */
+.educativegate-grid .educativegate-items {
+	margin: 0;
+	padding-left: 1.1rem;
+}
+
+/* Progress bar */
+.educativegate-progress {
+	height: 0.5rem;
+	border-radius: 2px;
+	background: #eee;
+	overflow: hidden;
+}
+
+.educativegate-progress__bar {
+	height: 100%;
+	width: 0;
+	background: #006798;
+	transition: width 0.4s ease;
+}
+
+.educativegate-progress__bar.is-failed {
+	background: #D00A6C;
+}
+
+.educativegate-progress__label {
+	margin-top: 0.25rem;
+	font-size: 0.75rem;
+	color: rgba(0, 0, 0, 0.54);
+}
+
+/* Next-step sections in the footer */
+.educativegate-next {
+	margin-top: 1rem;
+	padding-top: 1rem;
+	border-top: 1px solid #eee;
+}
+
+.educativegate-next:first-child {
+	margin-top: 0;
+	padding-top: 0;
+	border-top: 0;
+}
+
+.educativegate-next__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	flex-wrap: wrap;
+}
+
+.educativegate-next__title {
+	font-weight: 700;
+}
+
+.educativegate-hint {
+	margin: 0.5rem 0 0;
+	font-size: 0.75rem;
+	color: rgba(0, 0, 0, 0.54);
+}
+
+.educativegate-button--danger {
+	color: #D00A6C;
+}
+
+/* E-mail form (OJS form look) */
+.educativegate-email-form {
+	margin-top: 0.75rem;
+}
+
+.educativegate-email-form label {
+	display: block;
+	margin: 0.75rem 0 0.25rem;
+	font-weight: 700;
+	font-size: 0.875rem;
+}
+
+.educativegate-email-form input,
+.educativegate-email-form textarea {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 0 0.5rem;
+	border: 1px solid #bbb;
+	border-radius: 2px;
+	font: inherit;
+	font-size: 0.875rem;
+}
+
+.educativegate-email-form input {
+	height: 2.5rem;
+}
+
+.educativegate-email-form textarea {
+	min-height: 16rem;
+	padding: 0.5rem;
+	line-height: 1.5rem;
+}
+
+.educativegate-email-form .educativegate-actions {
+	display: flex;
+	gap: 0.5rem;
+	margin-top: 0.75rem;
+}
+
+/* Recap totals */
+.educativegate-totals {
+	display: flex;
+	gap: 1rem;
+	flex-wrap: wrap;
+	margin-bottom: 2rem;
+}
+
+.educativegate-totals .pkp_controllers_grid {
+	flex: 1 1 10rem;
+	margin: 0;
+}
+
+.educativegate-totals a {
+	display: block;
+	padding: 1rem;
+	color: inherit;
+	text-decoration: none;
+}
+
+.educativegate-totals .educativegate-total__number {
+	display: block;
+	font-size: 2rem;
+	font-weight: 700;
+	line-height: 2.5rem;
+}
+
+.educativegate-totals .is-current {
+	box-shadow: inset 0 -3px 0 #006798;
+}
+
+.educativegate-columns {
+	display: flex;
+	gap: 2rem;
+	flex-wrap: wrap;
+}
+
+.educativegate-columns > * {
+	flex: 1 1 20rem;
+}
+
+/* Small helpers used by the report tab, recap page and author panel. */
+.educativegate-grid .educativegate-small,
+.educativegate-grid .educativegate-advice {
+	font-size: .75rem;
+}
+
+.educativegate-grid .educativegate-advice {
+	margin-top: .35rem;
+	font-size: .875rem;
+	color: rgba(0, 0, 0, .87);
+}
+
+.educativegate-grid td p,
+.educativegate-grid td details {
+	margin: .5rem 0 0;
+}
+
+.educativegate-grid .educativegate-subtable {
+	width: 100%;
+	margin-top: .5rem;
+	border-collapse: collapse;
+	font-size: .875rem;
+}
+
+.educativegate-grid .educativegate-subtable td {
+	padding: .25rem .5rem .25rem 0;
+	border-top: 1px solid #eee;
+	vertical-align: top;
+}
+
+.educativegate-grid .educativegate-num {
+	text-align: right;
+}
+
+.educativegate-grid .educativegate-nowrap {
+	white-space: nowrap;
+}
+
+.educativegate-scroll {
+	overflow-x: auto;
+}
+
+.educativegate-history {
+	margin: .5rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.educativegate-history li {
+	padding: .25rem 0;
+}
+
+.educativegate-columns .pkp_controllers_grid {
+	margin-top: 0;
+}
+
+.app__pageHeading .educativegate-version {
+	margin-left: .5rem;
+	font-size: .875rem;
+	font-weight: 400;
+	color: rgba(0, 0, 0, .54);
+}
+
+.educativegate-grid .header .actions form {
+	display: inline;
+	margin: 0;
+}
+
+/* Before/after a revision */
+.educativegate-compare {
+	border-top: 1px solid #eee;
+}
+
+.educativegate-compare__title {
+	margin: 0 0 .25rem;
+	font-size: .875rem;
+	font-weight: 700;
+}
+
+.educativegate-change {
+	font-weight: 700;
+}
+
+.educativegate-change--improved { color: #00B24E; }
+.educativegate-change--worse { color: #D00A6C; }
+.educativegate-change.is-open { color: #e08914; }
+.educativegate-change--worse.is-open { color: #D00A6C; }
+
+.educativegate-stage__compare {
+	margin-top: .35rem;
+	font-size: .875rem;
+	color: rgba(0, 0, 0, .54);
+}
+
+.educativegate-selfinfo {
+	margin-top: .75rem;
+}
+
+.educativegate-selfinfo .pkpBadge {
+	margin-left: .25rem;
+}
+
+/* Self-check in the submission wizard */
+.educativegate-self {
+	margin-bottom: 2rem;
+}
+
+.educativegate-self__status:empty {
+	display: none;
+}
+
+@media (max-width: 40rem) {
+	.educativegate-grid .educativegate-col-name,
+	.educativegate-grid .educativegate-col-status {
+		width: auto;
+	}
+}
+
+.educativegate-grid .header .actions a.pkp_button {
+	text-decoration: none;
+}
+
+/* Revised files from discussions */
+.educativegate-files {
+	list-style: none;
+	margin: 0.5rem 0 0;
+	padding: 0;
+}
+
+.educativegate-files__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.5rem 0;
+	border-top: 1px solid #eee;
+}
+
+.educativegate-files__row:first-child {
+	border-top: 0;
+}
+
+.educativegate-files__info .educativegate-meta {
+	font-size: 0.75rem;
+	color: rgba(0, 0, 0, 0.54);
+	display: block;
+}
