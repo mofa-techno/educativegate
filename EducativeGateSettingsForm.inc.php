@@ -51,6 +51,7 @@ class EducativeGateSettingsForm extends Form {
 
 	public function initData() {
 		$this->_data = $this->plugin->getSettings($this->contextId);
+		$this->_data['orcidRequired'] = EducativeGateSettings::orcidMode($this->_data);
 		foreach (array('Revise', 'Fail') as $kind) {
 			if ($this->_data['email' . $kind . 'Subject'] === '') {
 				$this->_data['email' . $kind . 'Subject'] = __('plugins.generic.educativeGate.email.' . strtolower($kind) . '.subject');
@@ -70,6 +71,11 @@ class EducativeGateSettingsForm extends Form {
 		$templateMgr->assign(array(
 			'pluginName' => $this->plugin->getName(),
 			'countries' => $this->countryOptions(),
+			'orcidOptions' => array(
+				'none' => __('plugins.generic.educativeGate.settings.orcidRequired.none'),
+				'foreign' => __('plugins.generic.educativeGate.settings.orcidRequired.foreign'),
+				'all' => __('plugins.generic.educativeGate.settings.orcidRequired.all'),
+			),
 		));
 		return parent::fetch($request, $template, $display);
 	}
@@ -80,6 +86,13 @@ class EducativeGateSettingsForm extends Form {
 			$value = $this->getData($name);
 			if ($name === 'homeCountry') {
 				$value = strtoupper(trim((string) $value));
+			}
+			if ($name === 'orcidRequired' && !in_array($value, EducativeGateSettings::ORCID_MODES, true)) {
+				$value = 'none';
+			}
+			if ($name === 'requireOrcid') {
+				// Kept in step with the new choice (the old checkbox is gone from the form).
+				$value = in_array($this->getData('orcidRequired'), array('foreign', 'all'), true);
 			}
 			$this->plugin->updateSetting($this->contextId, $name, EducativeGateSettings::cast($type, $type === 'bool' ? !empty($value) : $value), $type);
 		}

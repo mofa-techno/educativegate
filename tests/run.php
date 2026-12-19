@@ -138,5 +138,31 @@ $expect('ignore: not offered again', !in_array('authors', \EducativeGate\Educati
 $undone = \EducativeGate\EducativeGateEngine::setIgnored($ignored, 'authors', null);
 $expect('ignore: undo restores the label', $undone['status'] === 'fail' && empty($undone['ignored']));
 
+// Authors in the file vs Contributors: 3 in the file, 1 in the metadata.
+$parsed = DocxParser::parseFile(__DIR__ . '/fixtures/A_shift_enter.docx');
+$m = new Manuscript();
+$m->paragraphs = $parsed['paragraphs'];
+$m->countryNames = $countries;
+$m->authors = [['name' => 'Fauzi Ahmad', 'country' => 'ID', 'affiliation' => 'Universitas Negeri Padang, Indonesia', 'email' => 'a@unp.ac.id', 'orcid' => '']];
+$match = (new \EducativeGate\checks\GuidelineChecks())->authorMatch($m)->toArray();
+$expect('authorMatch: 2 of 3 authors missing from metadata', $match['status'] === 'revise' && $match['details']['missing'] === ['Siti Aminah', 'John Lee']);
+$m->authors[] = ['name' => 'Siti Aminah', 'country' => 'ID', 'affiliation' => '', 'email' => ''];
+$m->authors[] = ['name' => 'John Lee', 'country' => 'MY', 'affiliation' => '', 'email' => ''];
+$expect('authorMatch: complete metadata passes', (new \EducativeGate\checks\GuidelineChecks())->authorMatch($m)->status === 'pass');
+$expect('authorMatch: no author block is skipped', (new \EducativeGate\checks\GuidelineChecks())->authorMatch(new Manuscript())->status === 'skipped');
+
+// ORCID required: none / foreign / all (old checkbox still read).
+$expect('orcid: old checkbox means foreign', \EducativeGate\EducativeGateSettings::orcidMode(['requireOrcid' => true, 'orcidRequired' => '']) === 'foreign');
+$expect('orcid: default not required', \EducativeGate\EducativeGateSettings::orcidMode(['requireOrcid' => false, 'orcidRequired' => '']) === 'none');
+$m = new Manuscript();
+$m->countryNames = $countries;
+$m->authors = [['name' => 'Budi Santoso', 'country' => 'ID', 'affiliation' => 'Universitas Negeri Malang, Indonesia', 'email' => 'b@um.ac.id', 'orcid' => '']];
+$keys = function ($r) { return array_column($r->details['issues'], 'key'); };
+$g = new \EducativeGate\checks\GuidelineChecks();
+$expect('orcid all: missing ORCID flagged', in_array('orcidMissing', $keys($g->authorFormat($m, true, true, 'ID')), true));
+$expect('orcid none: not flagged', !in_array('orcidMissing', $keys($g->authorFormat($m, true, false, 'ID')), true));
+$m->authors[0]['orcid'] = 'https://orcid.org/0000-0002-1825-0097';
+$expect('orcid all: valid ORCID accepted', !array_intersect(['orcidMissing', 'orcidInvalid'], $keys($g->authorFormat($m, true, true, 'ID'))));
+
 echo $failed ? "\n$failed test(s) failed\n" : "\nAll tests passed\n";
 exit($failed ? 1 : 0);

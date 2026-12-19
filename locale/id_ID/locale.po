@@ -898,3 +898,39 @@ msgstr "EducativeGate: editor mengabaikan pemeriksaan \"{$check}\". Label sekara
 
 msgid "plugins.generic.educativeGate.log.checkUnignored"
 msgstr "EducativeGate: editor membatalkan pengabaian pemeriksaan \"{$check}\". Label sekarang: {$status}."
+
+msgid "plugins.generic.educativeGate.checkName.authorMatch"
+msgstr "Penulis di naskah vs Contributors"
+
+msgid "plugins.generic.educativeGate.check.authorMatch.ok"
+msgstr "Semua ({$file}) penulis di naskah sudah ada di Contributors."
+
+msgid "plugins.generic.educativeGate.check.authorMatch.missing"
+msgstr "Naskah mencantumkan {$file} penulis, Contributors berisi {$metadata}: {$missing} penulis belum dimasukkan ke metadata."
+
+msgid "plugins.generic.educativeGate.check.authorMatch.noBlock"
+msgstr "Tidak ada nama penulis di file naskah (misalnya file anonim); tidak dibandingkan."
+
+msgid "plugins.generic.educativeGate.issue.authorNotInMetadata"
+msgstr "{$name}: tertulis di naskah tetapi belum ada di Contributors."
+
+msgid "plugins.generic.educativeGate.email.reason.authorMatch"
+msgstr "Contributors: the manuscript lists {$file} author(s), but only {$metadata} are entered in the submission metadata. Add every author under Contributors (name, country, affiliation with country and institutional e-mail), in the same order as in the manuscript."
+
+msgid "plugins.generic.educativeGate.settings.orcidRequired"
+msgstr "Wajib ORCID"
+
+msgid "plugins.generic.educativeGate.settings.orcidRequired.none"
+msgstr "Tidak wajib"
+
+msgid "plugins.generic.educativeGate.settings.orcidRequired.foreign"
+msgstr "Wajib untuk penulis asing"
+
+msgid "plugins.generic.educativeGate.settings.orcidRequired.all"
+msgstr "Wajib untuk semua penulis"
+
+msgid "plugins.generic.educativeGate.issue.orcidMissing"
+msgstr "{$name}: ORCID belum diisi di Contributors."
+
+msgid "plugins.generic.educativeGate.issue.orcidInvalid"
+msgstr "{$name}: ORCID tidak valid."

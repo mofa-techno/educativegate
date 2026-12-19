@@ -66,7 +66,7 @@ Penulis mengirim revisi → editor yang ditugaskan menjalankan ulang EducativeGa
 - Data utamanya adalah kolom **Negara** setiap kontributor di OJS.
 - Pemeriksaan silang dilakukan pada teks afiliasi (nama kampus atau kota di Indonesia) dan domain email (misalnya `.ac.id` dibandingkan dengan `.edu.my`).
 - Tanda bahaya: negara diisi "Malaysia" tetapi afiliasinya kampus Indonesia, atau semua email berakhiran `.id`.
-- ORCID divalidasi dengan checksum. ORCID bisa dijadikan wajib untuk penulis asing.
+- ORCID divalidasi dengan checksum. Di pengaturan **Wajib ORCID** bisa dipilih: *Tidak wajib*, *Wajib untuk penulis asing* (diperiksa di pemeriksaan penulis asing), atau *Wajib untuk semua penulis* (penulis dari negara jurnal diperiksa di *Author details*; ORCID kosong atau tidak valid menjadi poin revisi).
 - Blok penulis di file naskah (baris antara judul dan *Abstract*/*Keywords*, maksimal 60 baris) juga dibaca:
   - nama dengan afiliasi bernomor (`Nama1, Nama2` + `1Fakultas..., Negara`, termasuk angka superskrip `¹²³`), atau satu afiliasi di bawah setiap nama, atau nama dan afiliasi dalam tabel;
   - baris yang dipisah dengan **Shift+Enter** di satu paragraf, blok penulis di dalam **text box**, dan afiliasi yang ditulis sebagai **footnote** pada nama penulis;
@@ -114,6 +114,7 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 | Aturan pedoman | Yang diperiksa |
 |---|---|
 | Nama penulis tanpa gelar, minimal 2 kata, nama keluarga tidak disingkat; afiliasi mencantumkan negara | metadata kontributor |
+| Semua penulis yang tertulis di blok penulis naskah sudah dimasukkan ke *Contributors* (misalnya naskah 4 penulis, metadata 1 → Perlu Revisi, nama yang belum ada disebutkan) | blok penulis di naskah dibandingkan dengan metadata kontributor |
 | Abstrak 100–150 kata, tanpa sitasi | metadata abstrak |
 | Kata kunci dipisah titik koma (;) | baris "Keywords:" di naskah |
 | Bagian: Introduction, Materials and Methods, Results and Discussion, Conclusions, References (Acknowledgment disarankan) | judul bagian di naskah |
@@ -146,7 +147,8 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 | Negara asal jurnal | Indonesia |
 | Jumlah minimal penulis luar negeri | 1 |
 | Periksa domain email penulis | Ya |
-| Wajibkan ORCID untuk penulis asing | Tidak |
+| Wajib ORCID | Tidak wajib (pilihan: penulis asing, semua penulis) |
+| Bandingkan penulis di naskah dengan Contributors | Ya |
 | Ambang sitasi berupa field code (Lolos) | 80% |
 | Aplikasi referensi yang diterima | Mendeley, Zotero, EndNote, Word References |
 | Wajibkan naskah .docx | Ya |

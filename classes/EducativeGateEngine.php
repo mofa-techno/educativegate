@@ -29,6 +29,7 @@ class EducativeGateEngine
     /** Optional checks: check key => setting that switches it on */
     public const OPTIONAL_CHECKS = [
         'authorFormat' => 'checkAuthorFormat',
+        'authorMatch' => 'checkAuthorMatch',
         'abstractLength' => 'checkAbstractLength',
         'keywords' => 'checkKeywords',
         'template' => 'checkTemplate',
@@ -76,7 +77,8 @@ class EducativeGateEngine
                     'homeCountry' => $s['homeCountry'],
                     'minForeign' => $s['minForeignAuthors'],
                     'checkEmail' => $s['checkEmailDomain'],
-                    'requireOrcid' => $s['requireOrcid'],
+                    // Foreign co-authors' ORCID is checked here (modes "foreign" and "all").
+                    'requireOrcid' => EducativeGateSettings::orcidMode($s) !== 'none',
                 ]);
             case 'references':
                 $ref = (new ReferenceManagerCheck())->run($m, [
@@ -92,7 +94,10 @@ class EducativeGateEngine
             case 'template':
                 return $guidelines->structure($m, $affects);
             case 'authorFormat':
-                return $guidelines->authorFormat($m, $affects);
+                // Mode "all": the other authors' ORCID is checked with the author details.
+                return $guidelines->authorFormat($m, $affects, EducativeGateSettings::orcidMode($s) === 'all', (string) $s['homeCountry']);
+            case 'authorMatch':
+                return $guidelines->authorMatch($m);
             case 'keywords':
                 return $guidelines->keywordsFormat($m, $affects, (int) $s['keywordsMin'], (int) $s['keywordsMax']);
             case 'referenceList':

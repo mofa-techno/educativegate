@@ -22,7 +22,8 @@ class EducativeGateSettings
         'homeCountry' => ['string', 'ID'],
         'minForeignAuthors' => ['int', 1],
         'checkEmailDomain' => ['bool', true],
-        'requireOrcid' => ['bool', false],
+        'requireOrcid' => ['bool', false],     // old setting (foreign authors only); read by orcidMode()
+        'orcidRequired' => ['string', ''],     // none | foreign | all ('' = from requireOrcid)
         // Check 3: reference manager
         'refPassThreshold' => ['int', 80],
         'acceptMendeley' => ['bool', true],
@@ -35,6 +36,7 @@ class EducativeGateSettings
         // Author Guidelines
         'guidelineAffectsLabel' => ['bool', true],
         'checkAuthorFormat' => ['bool', true],
+        'checkAuthorMatch' => ['bool', true],
         'checkKeywords' => ['bool', true],
         'keywordsMin' => ['int', 3],
         'keywordsMax' => ['int', 5],
@@ -91,6 +93,22 @@ class EducativeGateSettings
             default:
                 return (string) $value;
         }
+    }
+
+    /** Choices for "ORCID required" */
+    public const ORCID_MODES = ['none', 'foreign', 'all'];
+
+    /**
+     * Who must give a valid ORCID: nobody, the foreign co-authors, or all authors.
+     * Journals set up before this choice existed keep their old checkbox.
+     */
+    public static function orcidMode(array $s): string
+    {
+        $mode = (string) ($s['orcidRequired'] ?? '');
+        if (in_array($mode, self::ORCID_MODES, true)) {
+            return $mode;
+        }
+        return !empty($s['requireOrcid']) ? 'foreign' : 'none';
     }
 
     /**

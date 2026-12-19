@@ -43,7 +43,7 @@ class GuidelineChecks
      * Author names without titles, at least two words, family name not
      * abbreviated; affiliation shows the country.
      */
-    public function authorFormat(Manuscript $m, bool $affects): CheckResult
+    public function authorFormat(Manuscript $m, bool $affects, bool $requireOrcid = false, string $homeCountry = 'ID'): CheckResult
     {
         $issues = [];
         $countryNames = array_map('mb_strtolower', array_values($m->countryNames));
@@ -60,6 +60,17 @@ class GuidelineChecks
             if ($family !== '' && (mb_strlen(rtrim($family, '.')) <= 2 || substr($family, -1) === '.')) {
                 $issues[] = ['key' => 'nameAbbreviated', 'name' => $label];
             }
+            // ORCID required for all authors: the journal's own authors are checked here,
+            // foreign co-authors in the foreign co-author check.
+            if ($requireOrcid && strtoupper((string) ($a['country'] ?? '')) === strtoupper($homeCountry)
+                || $requireOrcid && trim((string) ($a['country'] ?? '')) === '') {
+                $orcid = trim((string) ($a['orcid'] ?? ''));
+                if ($orcid === '') {
+                    $issues[] = ['key' => 'orcidMissing', 'name' => $label];
+                } elseif (!AuthorCountryCheck::isValidOrcid($orcid)) {
+                    $issues[] = ['key' => 'orcidInvalid', 'name' => $label];
+                }
+            }
             $affiliation = mb_strtolower((string) ($a['affiliation'] ?? ''));
             if ($affiliation === '') {
                 $issues[] = ['key' => 'affiliationMissing', 'name' => $label];
@@ -68,6 +79,38 @@ class GuidelineChecks
             }
         }
         return $this->result('authorFormat', $issues, $affects, count($m->authors));
+    }
+
+    /**
+     * Authors in the manuscript vs the Contributors entered in OJS: every
+     * author named in the file's author block must also be a contributor
+     * (e.g. 4 authors in the file but 1 contributor: ask to add the other 3).
+     * Skipped when the file has no readable author block (e.g. an anonymised file).
+     */
+    public function authorMatch(Manuscript $m): CheckResult
+    {
+        $names = AuthorCountryCheck::fileAuthorNames($m);
+        $metadata = count($m->authors);
+        if (!$names) {
+            return new CheckResult('authorMatch', CheckResult::SKIPPED, false, null,
+                'plugins.generic.educativeGate.check.authorMatch.noBlock', [], ['fileAuthors' => [], 'missing' => []]);
+        }
+        $missing = [];
+        foreach ($names as $name) {
+            if (AuthorCountryCheck::findAuthor($name, $m->authors) === null) {
+                $missing[] = $name;
+            }
+        }
+        $issues = array_map(function ($n) { return ['key' => 'authorNotInMetadata', 'name' => $n]; }, $missing);
+        return new CheckResult(
+            'authorMatch',
+            $missing ? CheckResult::REVISE : CheckResult::PASS,
+            true,
+            $missing ? round((count($names) - count($missing)) * 100 / count($names), 1) : 100.0,
+            $missing ? 'plugins.generic.educativeGate.check.authorMatch.missing' : 'plugins.generic.educativeGate.check.authorMatch.ok',
+            ['file' => count($names), 'metadata' => $metadata, 'missing' => count($missing)],
+            ['fileAuthors' => $names, 'missing' => $missing, 'issues' => $issues]
+        );
     }
 
     /**

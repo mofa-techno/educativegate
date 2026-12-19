@@ -261,6 +261,15 @@ class AuthorCountryCheck
     private const DEGREE = '/^(ph\.?d|ed\.?d|m\.?(pd|ed|a|sc|si|hum|kom|ag|psi|m|t|phil|kes)|s\.?(pd|si|ag|e|h|kom|psi|hum|s|t|sos|kep)'
         . '|b\.?(a|sc|ed)|mba|lc|dr|drs|dra|ir)\.?,?$/iu';
 
+    /** Words that never belong to a person's name: a line with one of them is not a list of authors. */
+    private const NOT_NAME_WORDS = [
+        'author', 'authors', 'corresponding', 'correspondence', 'penulis', 'korespondensi', 'email', 'e-mail',
+        'received', 'revised', 'accepted', 'published', 'available', 'online', 'doi', 'volume', 'vol', 'issue',
+        'no', 'page', 'pages', 'abstract', 'abstrak', 'keywords', 'keyword', 'journal', 'jurnal', 'article',
+        'artikel', 'review', 'research', 'paper', 'original', 'education', 'pendidikan', 'ilmiah', 'issn',
+        'copyright', 'license', 'licensed', 'creative', 'commons', 'open', 'access', 'introduction', 'pendahuluan',
+    ];
+
     /** One title, written before a name ("Dr.", "Prof.", "Assoc.") */
     private const TITLE = '/^(assoc|associate|assist|assistant|prof|professor|dr|drs|dra|hj|ir|mr|mrs|ms)\.?$/iu';
 
@@ -283,6 +292,70 @@ class AuthorCountryCheck
         if (!$lookup) {
             return [];
         }
+        ['people' => $people, 'affs' => $affs] = self::readAuthorBlock($m, $lookup);
+        $out = [];
+        foreach ($people as $person) {
+            $aff = null;
+            if ($person['aff'] !== null) {
+                $aff = $affs[$person['aff']];
+            } else {
+                foreach ($affs as $a) {
+                    if ($a['marker'] !== '' && in_array($a['marker'], $person['markers'], true)) {
+                        $aff = $a;
+                        break;
+                    }
+                }
+                if (!$aff && count($affs) === 1) {
+                    $aff = $affs[0];
+                }
+            }
+            $country = $aff ? $aff['country'] : null;
+            $emailCountry = $person['email'] !== '' ? self::emailCountry($person['email']) : null;
+            if ($country === null && $emailCountry !== null) {
+                $country = $emailCountry;
+            }
+            if ($country === null) {
+                continue;
+            }
+            $affiliation = $aff ? self::stripEmail($aff['text']) : substr($person['email'], strpos($person['email'], '@') + 1);
+            $out[] = ['name' => $person['name'], 'affiliation' => $affiliation, 'country' => $country];
+        }
+        if (!$out) {
+            // Names could not be matched: report the affiliations alone.
+            foreach ($affs as $a) {
+                if ($a['country'] !== null) {
+                    $out[] = ['name' => '', 'affiliation' => self::stripEmail($a['text']), 'country' => $a['country']];
+                }
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Every author name written in the manuscript's author block, whether or
+     * not a country can be found for it (to compare with the Contributors).
+     *
+     * @return list<string>
+     */
+    public static function fileAuthorNames(Manuscript $m): array
+    {
+        $names = [];
+        foreach (self::readAuthorBlock($m, self::countryLookup($m->countryNames))['people'] as $p) {
+            $key = mb_strtolower($p['name']);
+            if (!isset($names[$key])) {
+                $names[$key] = $p['name'];
+            }
+        }
+        return array_values($names);
+    }
+
+    /**
+     * Names and affiliations of the author block (see fileAuthors()).
+     *
+     * @return array{people: list<array>, affs: list<array>}
+     */
+    private static function readAuthorBlock(Manuscript $m, array $lookup): array
+    {
         $home = 'ID';
         $people = [];
         $affs = [];
@@ -365,43 +438,7 @@ class AuthorCountryCheck
                     ?? (self::looksHome($a['text'], $home) ? $home : null);
             }
         }
-
-        $out = [];
-        foreach ($people as $person) {
-            $aff = null;
-            if ($person['aff'] !== null) {
-                $aff = $affs[$person['aff']];
-            } else {
-                foreach ($affs as $a) {
-                    if ($a['marker'] !== '' && in_array($a['marker'], $person['markers'], true)) {
-                        $aff = $a;
-                        break;
-                    }
-                }
-                if (!$aff && count($affs) === 1) {
-                    $aff = $affs[0];
-                }
-            }
-            $country = $aff ? $aff['country'] : null;
-            $emailCountry = $person['email'] !== '' ? self::emailCountry($person['email']) : null;
-            if ($country === null && $emailCountry !== null) {
-                $country = $emailCountry;
-            }
-            if ($country === null) {
-                continue;
-            }
-            $affiliation = $aff ? self::stripEmail($aff['text']) : substr($person['email'], strpos($person['email'], '@') + 1);
-            $out[] = ['name' => $person['name'], 'affiliation' => $affiliation, 'country' => $country];
-        }
-        if (!$out) {
-            // Names could not be matched: report the affiliations alone.
-            foreach ($affs as $a) {
-                if ($a['country'] !== null) {
-                    $out[] = ['name' => '', 'affiliation' => self::stripEmail($a['text']), 'country' => $a['country']];
-                }
-            }
-        }
-        return $out;
+        return ['people' => $people, 'affs' => $affs];
     }
 
     /**
@@ -544,15 +581,18 @@ class AuthorCountryCheck
     {
         $out = [];
         $line = preg_replace('/\s+(and|dan|&)\s+/iu', ', ', $line);
+        // A comma forgotten after the markers: "Nono H. Yoenanto2 Fitri Andriani3".
+        $line = preg_replace('/(\p{L}\.?)((?:[0-9]{1,2}|[*†‡✉⁎])[0-9,*†‡✉⁎()]*)\s+(?=\p{Lu})/u', '$1$2, ', $line);
         foreach (preg_split('/\s*[,;]\s*(?=[\p{Lu}§])/u', $line) as $piece) {
             $piece = trim($piece);
             if ($piece === '') {
                 continue;
             }
-            if (!preg_match('/^(.*?\p{L}\.?)\s*([0-9,*†§\s]*)$/u', $piece, $mm)) {
+            if (!preg_match('/^(.*?\p{L}\.?)\s*([0-9,*†‡✉⁎§()\s]*)$/u', $piece, $mm)) {
                 return [];
             }
-            $markers = array_values(array_filter(preg_split('/[\s,]+/', str_replace(['*', '†'], '', $mm[2])), 'strlen'));
+            // Markers: affiliation numbers and footnote marks; "*", "†", "✉" (corresponding author) are dropped.
+            $markers = array_values(array_filter(preg_split('/[\s,]+/', str_replace(['*', '†', '‡', '✉', '⁎', '(', ')'], '', $mm[2])), 'strlen'));
             $words = preg_split('/\s+/u', trim($mm[1]));
             // Titles before the name ("Dr.", "Prof.") and degrees after it ("M.Pd.") are not part of it.
             while (count($words) > 1 && preg_match(self::TITLE, $words[0])) {
@@ -569,6 +609,11 @@ class AuthorCountryCheck
                 continue;
             }
             $name = implode(' ', $words);
+            foreach ($words as $w) {
+                if (in_array(mb_strtolower(rtrim($w, '.:')), self::NOT_NAME_WORDS, true)) {
+                    return [];
+                }
+            }
             // A name: 1-6 words, each starting with a capital letter.
             if ($name === '' || count($words) > 6 || !preg_match('/^\p{Lu}/u', $name)) {
                 return [];

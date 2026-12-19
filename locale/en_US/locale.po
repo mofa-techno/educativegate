@@ -898,3 +898,39 @@ msgstr "EducativeGate: the editor ignored the \"{$check}\" check. Label now: {$s
 
 msgid "plugins.generic.educativeGate.log.checkUnignored"
 msgstr "EducativeGate: the editor no longer ignores the \"{$check}\" check. Label now: {$status}."
+
+msgid "plugins.generic.educativeGate.checkName.authorMatch"
+msgstr "Authors in the manuscript vs Contributors"
+
+msgid "plugins.generic.educativeGate.check.authorMatch.ok"
+msgstr "All {$file} author(s) in the manuscript are entered under Contributors."
+
+msgid "plugins.generic.educativeGate.check.authorMatch.missing"
+msgstr "The manuscript names {$file} author(s), Contributors has {$metadata}: {$missing} author(s) not entered in the metadata."
+
+msgid "plugins.generic.educativeGate.check.authorMatch.noBlock"
+msgstr "No author names were found in the manuscript file (e.g. an anonymised file); not compared."
+
+msgid "plugins.generic.educativeGate.issue.authorNotInMetadata"
+msgstr "{$name}: written in the manuscript but not entered under Contributors."
+
+msgid "plugins.generic.educativeGate.email.reason.authorMatch"
+msgstr "Contributors: the manuscript lists {$file} author(s), but only {$metadata} are entered in the submission metadata. Add every author under Contributors (name, country, affiliation with country and institutional e-mail), in the same order as in the manuscript."
+
+msgid "plugins.generic.educativeGate.settings.orcidRequired"
+msgstr "ORCID required"
+
+msgid "plugins.generic.educativeGate.settings.orcidRequired.none"
+msgstr "Not required"
+
+msgid "plugins.generic.educativeGate.settings.orcidRequired.foreign"
+msgstr "Required for foreign co-authors"
+
+msgid "plugins.generic.educativeGate.settings.orcidRequired.all"
+msgstr "Required for all authors"
+
+msgid "plugins.generic.educativeGate.issue.orcidMissing"
+msgstr "{$name}: no ORCID iD entered under Contributors."
+
+msgid "plugins.generic.educativeGate.issue.orcidInvalid"
+msgstr "{$name}: the ORCID iD is not valid."

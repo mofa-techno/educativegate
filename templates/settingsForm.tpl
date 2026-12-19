@@ -29,7 +29,9 @@
 		{/fbvFormSection}
 		{fbvFormSection list=true}
 			{fbvElement type="checkbox" id="checkEmailDomain" value="1" checked=$checkEmailDomain label="plugins.generic.educativeGate.settings.checkEmailDomain"}
-			{fbvElement type="checkbox" id="requireOrcid" value="1" checked=$requireOrcid label="plugins.generic.educativeGate.settings.requireOrcid"}
+		{/fbvFormSection}
+		{fbvFormSection}
+			{fbvElement type="select" id="orcidRequired" from=$orcidOptions selected=$orcidRequired translate=false label="plugins.generic.educativeGate.settings.orcidRequired" size=$fbvStyles.size.MEDIUM}
 		{/fbvFormSection}
 	{/fbvFormArea}
 
@@ -53,6 +55,7 @@
 		{fbvFormSection list=true}
 			{fbvElement type="checkbox" id="guidelineAffectsLabel" value="1" checked=$guidelineAffectsLabel label="plugins.generic.educativeGate.settings.guidelineAffectsLabel"}
 			{fbvElement type="checkbox" id="checkAuthorFormat" value="1" checked=$checkAuthorFormat label="plugins.generic.educativeGate.checkName.authorFormat"}
+			{fbvElement type="checkbox" id="checkAuthorMatch" value="1" checked=$checkAuthorMatch label="plugins.generic.educativeGate.checkName.authorMatch"}
 			{fbvElement type="checkbox" id="checkKeywords" value="1" checked=$checkKeywords label="plugins.generic.educativeGate.checkName.keywords"}
 			{fbvElement type="checkbox" id="checkReferenceList" value="1" checked=$checkReferenceList label="plugins.generic.educativeGate.checkName.referenceList"}
 		{/fbvFormSection}
