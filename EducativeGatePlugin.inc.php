@@ -119,6 +119,17 @@ class EducativeGatePlugin extends GenericPlugin {
 	}
 
 	/**
+	 * Was the manuscript sent in a format EducativeGate cannot fully check
+	 * (PDF, ODT, RTF, unknown)? Then the revision asks for a Word (.docx) file.
+	 *
+	 * @param array $details Report details (engine output)
+	 */
+	public static function needsDocx(array $details) {
+		$type = isset($details['fileType']) ? (string) $details['fileType'] : 'none';
+		return !in_array($type, array('docx', 'doc', 'none'), true);
+	}
+
+	/**
 	 * May this user run EducativeGate on this submission? Only an editor who is
 	 * logged in and is himself assigned to the submission as an editor
 	 * (Journal Manager or Section Editor user group), in any stage. It does not
@@ -680,6 +691,7 @@ class EducativeGatePlugin extends GenericPlugin {
 			$finalLook = $report ? self::stepLook($report['status']) : null;
 			$templateMgr->assign(array(
 				'educativeGateStageReport' => $report,
+				'educativeGateStageNeedsDocx' => $report && self::needsDocx($report['details']),
 				'educativeGateStageSteps' => $steps,
 				'educativeGateStageFinal' => $report ? array(
 					'color' => $finalLook['color'],
@@ -801,6 +813,7 @@ class EducativeGatePlugin extends GenericPlugin {
 				'statusLabel' => __('plugins.generic.educativeGate.status.' . $report['status']),
 				'summary' => __('plugins.generic.educativeGate.stage.done.' . $report['status']),
 				'comparison' => !empty($report['comparison']) ? $this->comparisonSummary($report['comparison']) : '',
+				'needsDocx' => self::needsDocx($report),
 			);
 		}
 

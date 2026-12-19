@@ -865,3 +865,15 @@ msgstr "Penulis yang tertulis di file naskah"
 
 msgid "plugins.generic.educativeGate.report.notInMetadata"
 msgstr "belum ada di data kontributor"
+
+msgid "plugins.generic.educativeGate.stage.discuss.docxButton"
+msgstr "Minta revisi: unggah file .docx"
+
+msgid "plugins.generic.educativeGate.stage.discuss.docxHint"
+msgstr "Naskah tidak dikirim dalam format Word (misalnya PDF), sehingga bahasa dan sitasinya tidak bisa diperiksa. Membuka diskusi yang meminta penulis mengunggah naskah dalam format .docx, beserta poin lain yang perlu diperbaiki."
+
+msgid "plugins.generic.educativeGate.discussion.subjectDocx"
+msgstr "Initial screening (EducativeGate): please upload the manuscript as a .docx file"
+
+msgid "plugins.generic.educativeGate.email.reason.docx"
+msgstr "Manuscript file: you uploaded a {$fileType} file, which we cannot check. Please upload the manuscript as a Word (.docx) file, keeping the citations inserted with Mendeley, Zotero or EndNote (do not convert them to plain text)."

@@ -865,3 +865,15 @@ msgstr "Authors written in the manuscript file"
 
 msgid "plugins.generic.educativeGate.report.notInMetadata"
 msgstr "not in the contributor details"
+
+msgid "plugins.generic.educativeGate.stage.discuss.docxButton"
+msgstr "Request revision: upload the .docx file"
+
+msgid "plugins.generic.educativeGate.stage.discuss.docxHint"
+msgstr "The manuscript is not a Word file (for example a PDF), so its language and citations cannot be checked. Opens a discussion asking the author to upload the manuscript as a .docx file, together with the other points to fix."
+
+msgid "plugins.generic.educativeGate.discussion.subjectDocx"
+msgstr "Initial screening (EducativeGate): please upload the manuscript as a .docx file"
+
+msgid "plugins.generic.educativeGate.email.reason.docx"
+msgstr "Manuscript file: you uploaded a {$fileType} file, which we cannot check. Please upload the manuscript as a Word (.docx) file, keeping the citations inserted with Mendeley, Zotero or EndNote (do not convert them to plain text)."

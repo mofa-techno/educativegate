@@ -130,8 +130,9 @@
 
 		{* Perlu Revisi / Tidak Memenuhi Syarat: ask for a revised file in a discussion. *}
 		<div class="educativegate-next educativegate-stage__discuss"{if !$educativeGateStageCanDecide || !$educativeGateStageReport || $educativeGateStageReport.status == 'pass'} style="display:none"{/if}>
-			<button type="button" class="pkp_button educativegate-stage__discuss-open">{translate key="plugins.generic.educativeGate.stage.discuss.button"}</button>
-			<p class="educativegate-hint">{translate key="plugins.generic.educativeGate.stage.discuss.hint"}</p>
+			{* A PDF (or other unreadable format): the same revision button asks for the .docx. *}
+			<button type="button" class="pkp_button educativegate-stage__discuss-open" data-label="{translate|escape key="plugins.generic.educativeGate.stage.discuss.button"}" data-label-docx="{translate|escape key="plugins.generic.educativeGate.stage.discuss.docxButton"}">{if $educativeGateStageNeedsDocx}{translate key="plugins.generic.educativeGate.stage.discuss.docxButton"}{else}{translate key="plugins.generic.educativeGate.stage.discuss.button"}{/if}</button>
+			<p class="educativegate-hint educativegate-stage__discuss-hint" data-hint="{translate|escape key="plugins.generic.educativeGate.stage.discuss.hint"}" data-hint-docx="{translate|escape key="plugins.generic.educativeGate.stage.discuss.docxHint"}">{if $educativeGateStageNeedsDocx}{translate key="plugins.generic.educativeGate.stage.discuss.docxHint"}{else}{translate key="plugins.generic.educativeGate.stage.discuss.hint"}{/if}</p>
 			<div class="educativegate-hint educativegate-stage__discuss-msg" aria-live="polite"></div>
 		</div>
 
@@ -333,6 +334,10 @@
 		// Next steps per result: revise -> e-mail or discussion, fail -> decline or discussion, pass -> review.
 		running = false;
 		state.status = data.status;
+		var discussBtn = root.find('.educativegate-stage__discuss-open');
+		var discussHint = root.find('.educativegate-stage__discuss-hint');
+		discussBtn.text(discussBtn.data(data.needsDocx ? 'label-docx' : 'label'));
+		discussHint.text(discussHint.data(data.needsDocx ? 'hint-docx' : 'hint'));
 		if (data.status === 'revise') {ldelim}
 			email.find('.educativegate-stage__email-state').text('');
 		{rdelim}

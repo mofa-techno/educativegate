@@ -39,7 +39,7 @@ class EducativeGateMailer {
 	 */
 	public function composeDiscussion($submission, $context, array $report) {
 		return $this->fill(
-			__('plugins.generic.educativeGate.discussion.subject'),
+			__(EducativeGatePlugin::needsDocx($report) ? 'plugins.generic.educativeGate.discussion.subjectDocx' : 'plugins.generic.educativeGate.discussion.subject'),
 			__('plugins.generic.educativeGate.discussion.body'),
 			$submission,
 			$context,
@@ -184,8 +184,17 @@ class EducativeGateMailer {
 				$lines[] = __('plugins.generic.educativeGate.compare.emailStill');
 			}
 		}
+		// PDF (or another format that cannot be checked): ask for the .docx first,
+		// once, in place of the "could not be checked" lines of each check.
+		$needsDocx = EducativeGatePlugin::needsDocx($report);
+		if ($needsDocx) {
+			$lines[] = '- ' . __('plugins.generic.educativeGate.email.reason.docx', array('fileType' => strtoupper((string) $report['fileType'])));
+		}
 		foreach ($report['checks'] as $c) {
 			if (empty($c['affectsDecision']) || !in_array($c['status'], array(CheckResult::FAIL, CheckResult::REVISE, CheckResult::MANUAL), true)) {
+				continue;
+			}
+			if ($needsDocx && $c['status'] === CheckResult::MANUAL && in_array($c['key'], array('language', 'references'), true)) {
 				continue;
 			}
 			$key = 'plugins.generic.educativeGate.email.reason.' . $c['key'] . ($c['status'] === CheckResult::MANUAL ? '.manual' : '');
