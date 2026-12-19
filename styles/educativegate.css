@@ -452,3 +452,9 @@
 	color: rgba(0, 0, 0, 0.54);
 	display: block;
 }
+
+/* Ignore one failed check */
+.educativegate-ignore { display: inline-block; margin: 0.25rem 0 0 0.5rem; vertical-align: middle; }
+.educativegate-col-status .educativegate-ignore { display: block; margin: 0.4rem 0 0; }
+.educativegate-ignore__button.pkp_button { font-size: 0.8125rem; line-height: 1.5rem; padding: 0 0.5rem; }
+.educativegate-ignored-note { margin-top: 0.4rem; }

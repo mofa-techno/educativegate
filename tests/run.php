@@ -97,5 +97,46 @@ $m = new Manuscript();
 $m->fileType = 'other';
 $lang('language: metadata only, file not read', $m, 'manual');
 
+// Ignoring a failed check: it no longer affects the label; undo restores it.
+spl_autoload_register(function ($class) use ($root) {
+    $file = "$root/classes/" . str_replace('\\', '/', substr($class, strlen('EducativeGate\\'))) . '.php';
+    if (strpos($class, 'EducativeGate\\') === 0 && is_file($file)) {
+        require_once $file;
+    }
+});
+$parsed = DocxParser::parseFile(__DIR__ . '/fixtures/H_python_docx.docx');
+$m = new Manuscript();
+$m->paragraphs = $parsed['paragraphs'];
+$m->citations = $parsed['citations'];
+$m->fileType = 'docx';
+$m->countryNames = $countries;
+$m->title = 'Teacher Agency in Digital Classrooms';
+$m->abstract = 'This paper describes how teachers use digital tools in their classrooms and how this shapes their agency.';
+$m->authors = [['name' => 'Hendra Gunawan', 'country' => 'ID', 'affiliation' => 'Universitas Negeri Jakarta, Indonesia', 'email' => 'h@unj.ac.id']];
+$settings = \EducativeGate\EducativeGateSettings::load(function () { return null; });
+$report = (new \EducativeGate\EducativeGateEngine())->run($m, $settings);
+// The foreign co-author in the file but not in the metadata makes "authors" revise; force a fail case:
+foreach ($report['checks'] as $i => $c) {
+    if ($c['key'] === 'authors') {
+        $report['checks'][$i]['status'] = 'fail';
+    }
+}
+$report['status'] = \EducativeGate\checks\CheckResult::overall($report['checks']);
+$expect = function (string $label, bool $ok) use (&$failed) {
+    echo ($ok ? 'ok   ' : 'FAIL ') . $label . "\n";
+    if (!$ok) {
+        $failed++;
+    }
+};
+$expect('ignore: failed check is ignorable', in_array('authors', \EducativeGate\EducativeGateEngine::ignorableKeys($report, ['language', 'authors', 'references']), true));
+$before = $report['status'];
+$ignored = \EducativeGate\EducativeGateEngine::setIgnored($report, 'authors', ['by' => 'Editor', 'date' => '2026-12-19 23:00:00']);
+$authors = array_values(array_filter($ignored['checks'], function ($c) { return $c['key'] === 'authors'; }))[0];
+$expect('ignore: label no longer fail', $before === 'fail' && $ignored['status'] !== 'fail');
+$expect('ignore: result kept, marked ignored', $authors['status'] === 'fail' && !empty($authors['ignored']) && empty($authors['affectsDecision']));
+$expect('ignore: not offered again', !in_array('authors', \EducativeGate\EducativeGateEngine::ignorableKeys($ignored, ['authors']), true));
+$undone = \EducativeGate\EducativeGateEngine::setIgnored($ignored, 'authors', null);
+$expect('ignore: undo restores the label', $undone['status'] === 'fail' && empty($undone['ignored']));
+
 echo $failed ? "\n$failed test(s) failed\n" : "\nAll tests passed\n";
 exit($failed ? 1 : 0);

@@ -4,7 +4,7 @@
  * "EducativeGate Report" tab on the submission workflow page, laid out like OJS 3.3
  * grids (pkp_controllers_grid) with pkpBadge status labels.
  *}
-{assign var="egBadges" value=['pass'=>'pkpBadge pkpBadge--isSuccess','revise'=>'pkpBadge educativegate-badge--revise','manual'=>'pkpBadge educativegate-badge--revise','fail'=>'pkpBadge pkpBadge--isWarnable','info'=>'pkpBadge','skipped'=>'pkpBadge']}
+{assign var="egBadges" value=['pass'=>'pkpBadge pkpBadge--isSuccess','revise'=>'pkpBadge educativegate-badge--revise','manual'=>'pkpBadge educativegate-badge--revise','fail'=>'pkpBadge pkpBadge--isWarnable','info'=>'pkpBadge','skipped'=>'pkpBadge','ignored'=>'pkpBadge']}
 {if $educativeGateReport}
 	{assign var="egOverall" value=$educativeGateReport.status}
 	{capture assign="egTabLabel"}EducativeGate · {translate key="plugins.generic.educativeGate.status.`$egOverall`"}{/capture}
@@ -120,9 +120,11 @@
 							</td>
 							<td class="educativegate-col-status">
 								<span class="{$egBadges[$c.status]|default:'pkpBadge'}">{$c.statusLabel|escape}</span>
+								{if $c.ignorable && $educativeGateCanRun}<form method="post" class="educativegate-ignore" action="{url router=$smarty.const.ROUTE_PAGE page="educativegate" op="ignoreCheck" submissionId=$educativeGateSubmissionId}" onsubmit="return confirm(this.getAttribute('data-confirm'));" data-confirm="{translate|escape key="plugins.generic.educativeGate.action.ignoreCheck.confirm"}">{csrf}<input type="hidden" name="check" value="{$c.key|escape}"><button type="submit" class="pkp_button educativegate-ignore__button">{translate key="plugins.generic.educativeGate.action.ignoreCheck"}</button></form>{/if}
 							</td>
 							<td>
 								{$c.summary|escape}
+								{if $c.ignoredNote}<div class="educativegate-muted educativegate-ignored-note">{$c.ignoredNote|escape}{if $educativeGateCanRun} <form method="post" class="educativegate-ignore" action="{url router=$smarty.const.ROUTE_PAGE page="educativegate" op="ignoreCheck" submissionId=$educativeGateSubmissionId}">{csrf}<input type="hidden" name="check" value="{$c.key|escape}"><input type="hidden" name="undo" value="1"><button type="submit" class="pkp_button educativegate-ignore__button">{translate key="plugins.generic.educativeGate.action.unignoreCheck"}</button></form>{/if}</div>{/if}
 								{if $c.issues}
 									<ul>{foreach from=$c.issues item=issue}<li>{$issue|escape}</li>{/foreach}</ul>
 								{/if}

@@ -877,3 +877,24 @@ msgstr "Initial screening (EducativeGate): please upload the manuscript as a .do
 
 msgid "plugins.generic.educativeGate.email.reason.docx"
 msgstr "Manuscript file: you uploaded a {$fileType} file, which we cannot check. Please upload the manuscript as a Word (.docx) file, keeping the citations inserted with Mendeley, Zotero or EndNote (do not convert them to plain text)."
+
+msgid "plugins.generic.educativeGate.status.ignored"
+msgstr "Ignored"
+
+msgid "plugins.generic.educativeGate.action.ignoreCheck"
+msgstr "Ignore"
+
+msgid "plugins.generic.educativeGate.action.unignoreCheck"
+msgstr "Undo"
+
+msgid "plugins.generic.educativeGate.action.ignoreCheck.confirm"
+msgstr "Ignore this check? Its result stays in the report but no longer affects the EducativeGate label, also when EducativeGate runs again."
+
+msgid "plugins.generic.educativeGate.report.ignoredBy"
+msgstr "Result: {$status}. Ignored by {$name} on {$date}: does not affect the label."
+
+msgid "plugins.generic.educativeGate.log.checkIgnored"
+msgstr "EducativeGate: the editor ignored the \"{$check}\" check. Label now: {$status}."
+
+msgid "plugins.generic.educativeGate.log.checkUnignored"
+msgstr "EducativeGate: the editor no longer ignores the \"{$check}\" check. Label now: {$status}."

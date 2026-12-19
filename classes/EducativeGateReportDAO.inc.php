@@ -143,6 +143,24 @@ class EducativeGateReportDAO {
 		return $out;
 	}
 
+	/**
+	 * Save a changed report (e.g. a check ignored by the editor): details, status and scores.
+	 */
+	public function updateReport($reportId, array $report) {
+		$this->ensureTable();
+		$scores = EducativeGateEngine::scores($report);
+		$json = json_encode($report, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+		Capsule::table(EducativeGateSchemaMigration::TABLE)
+			->where('report_id', (int) $reportId)
+			->update(array(
+				'status' => $report['status'],
+				'score_language' => $scores['language'],
+				'score_authors' => $scores['authors'],
+				'score_references' => $scores['references'],
+				'details' => $json === false ? '{}' : $json,
+			));
+	}
+
 	public function setEditorAction($reportId, $action, $userId) {
 		$this->ensureTable();
 		Capsule::table(EducativeGateSchemaMigration::TABLE)

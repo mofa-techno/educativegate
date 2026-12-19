@@ -50,12 +50,17 @@
 						{else}
 							<span class="educativegate-icon educativegate-stage__icon">○</span><span class="educativegate-stage__badge"><span class="pkpBadge">{translate key="plugins.generic.educativeGate.stage.waiting"}</span></span>
 						{/if}
+						{* A failed check the assigned editor may ignore (it then no longer affects the label). *}
+						{if $step.ignorable && $educativeGateStageCanRun}<form method="post" class="educativegate-ignore" action="{url router=$smarty.const.ROUTE_PAGE page="educativegate" op="ignoreCheck" submissionId=$educativeGateStageSubmissionId}" onsubmit="return confirm(this.getAttribute('data-confirm'));" data-confirm="{translate|escape key="plugins.generic.educativeGate.action.ignoreCheck.confirm"}">{csrf}<input type="hidden" name="check" value="{$step.key|escape}"><button type="submit" class="pkp_button educativegate-ignore__button">{translate key="plugins.generic.educativeGate.action.ignoreCheck"}</button></form>{/if}
 					</td>
-					<td class="educativegate-stage__summary">{if $step.status}{if $step.items}<ul class="educativegate-items">{foreach from=$step.items item=line}<li>{$line|escape}</li>{/foreach}</ul>{else}{$step.summary|escape}{/if}{/if}</td>
+					<td class="educativegate-stage__summary">{if $step.status}{if $step.items}<ul class="educativegate-items">{foreach from=$step.items item=line}<li>{$line|escape}</li>{/foreach}</ul>{else}{$step.summary|escape}{/if}{/if}{if $step.ignoredNote}<div class="educativegate-muted educativegate-ignored-note">{$step.ignoredNote|escape}{if $educativeGateStageCanRun} <form method="post" class="educativegate-ignore" action="{url router=$smarty.const.ROUTE_PAGE page="educativegate" op="ignoreCheck" submissionId=$educativeGateStageSubmissionId}">{csrf}<input type="hidden" name="check" value="{$step.key|escape}"><input type="hidden" name="undo" value="1"><button type="submit" class="pkp_button educativegate-ignore__button">{translate key="plugins.generic.educativeGate.action.unignoreCheck"}</button></form>{/if}</div>{/if}</td>
 				</tr>
 			{/foreach}
 		</tbody>
 	</table>
+
+	{* Copied by the script next to the failed rows of a run that just finished. *}
+	{if $educativeGateStageCanRun}<div class="educativegate-stage__ignore-template" style="display:none"><form method="post" class="educativegate-ignore" action="{url router=$smarty.const.ROUTE_PAGE page="educativegate" op="ignoreCheck" submissionId=$educativeGateStageSubmissionId}" onsubmit="return confirm(this.getAttribute('data-confirm'));" data-confirm="{translate|escape key="plugins.generic.educativeGate.action.ignoreCheck.confirm"}">{csrf}<input type="hidden" name="check" value=""><button type="submit" class="pkp_button educativegate-ignore__button">{translate key="plugins.generic.educativeGate.action.ignoreCheck"}</button></form></div>{/if}
 
 	<div class="footer">
 		{if $educativeGateStageFinal}
@@ -155,8 +160,8 @@
 	var token = {csrf type="json"};
 	var submissionId = {$educativeGateStageSubmissionId};
 	// OJS badge classes per status (pkpBadge; orange = OJS review-stage colour).
-	var badges = {ldelim} pass: 'pkpBadge pkpBadge--isSuccess', revise: 'pkpBadge educativegate-badge--revise', manual: 'pkpBadge educativegate-badge--revise', fail: 'pkpBadge pkpBadge--isWarnable', info: 'pkpBadge', skipped: 'pkpBadge' {rdelim};
-	var icons = {ldelim} pass: '✓', revise: '!', manual: '!', fail: '✕', info: 'i', skipped: '–' {rdelim};
+	var badges = {ldelim} pass: 'pkpBadge pkpBadge--isSuccess', revise: 'pkpBadge educativegate-badge--revise', manual: 'pkpBadge educativegate-badge--revise', fail: 'pkpBadge pkpBadge--isWarnable', info: 'pkpBadge', skipped: 'pkpBadge', ignored: 'pkpBadge' {rdelim};
+	var icons = {ldelim} pass: '✓', revise: '!', manual: '!', fail: '✕', info: 'i', skipped: '–', ignored: '–' {rdelim};
 	var text = {$educativeGateStageText};
 	var items = root.find('.educativegate-stage__steps tr');
 	var steps = items.map(function () {ldelim} return $(this).data('step'); {rdelim}).get();
@@ -338,6 +343,13 @@
 		var discussHint = root.find('.educativegate-stage__discuss-hint');
 		discussBtn.text(discussBtn.data(data.needsDocx ? 'label-docx' : 'label'));
 		discussHint.text(discussHint.data(data.needsDocx ? 'hint-docx' : 'hint'));
+		// Failed checks of this run: offer "Ignore" next to them.
+		root.find('.educativegate-stage__steps .educativegate-ignore').remove();
+		$.each(data.ignorable || [], function (n, key) {ldelim}
+			var form = root.find('.educativegate-stage__ignore-template form').first().clone();
+			form.find('input[name=check]').val(key);
+			root.find('.educativegate-stage__steps tr[data-step="' + key + '"] .educativegate-col-status').append(form);
+		{rdelim});
 		if (data.status === 'revise') {ldelim}
 			email.find('.educativegate-stage__email-state').text('');
 		{rdelim}
@@ -381,6 +393,7 @@
 		running = true;
 		button.prop('disabled', true);
 		root.find('.educativegate-stage__process').show();
+		root.find('.educativegate-stage__steps .educativegate-ignore, .educativegate-stage__steps .educativegate-ignored-note').remove();
 		root.find('.educativegate-stage__bar').removeClass('is-failed');
 		root.find('.educativegate-stage__result').hide().empty();
 		items.each(function () {ldelim}

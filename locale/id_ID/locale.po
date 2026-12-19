@@ -877,3 +877,24 @@ msgstr "Initial screening (EducativeGate): please upload the manuscript as a .do
 
 msgid "plugins.generic.educativeGate.email.reason.docx"
 msgstr "Manuscript file: you uploaded a {$fileType} file, which we cannot check. Please upload the manuscript as a Word (.docx) file, keeping the citations inserted with Mendeley, Zotero or EndNote (do not convert them to plain text)."
+
+msgid "plugins.generic.educativeGate.status.ignored"
+msgstr "Diabaikan"
+
+msgid "plugins.generic.educativeGate.action.ignoreCheck"
+msgstr "Abaikan"
+
+msgid "plugins.generic.educativeGate.action.unignoreCheck"
+msgstr "Batalkan"
+
+msgid "plugins.generic.educativeGate.action.ignoreCheck.confirm"
+msgstr "Abaikan pemeriksaan ini? Hasilnya tetap tercatat di laporan, tetapi tidak lagi memengaruhi label EducativeGate, juga saat EducativeGate dijalankan ulang."
+
+msgid "plugins.generic.educativeGate.report.ignoredBy"
+msgstr "Hasil: {$status}. Diabaikan oleh {$name} pada {$date}: tidak memengaruhi label."
+
+msgid "plugins.generic.educativeGate.log.checkIgnored"
+msgstr "EducativeGate: editor mengabaikan pemeriksaan \"{$check}\". Label sekarang: {$status}."
+
+msgid "plugins.generic.educativeGate.log.checkUnignored"
+msgstr "EducativeGate: editor membatalkan pengabaian pemeriksaan \"{$check}\". Label sekarang: {$status}."

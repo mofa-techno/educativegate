@@ -29,11 +29,11 @@ class EducativeGateHandler extends Handler {
 		$this->_isBackendPage = true;
 		$this->addRoleAssignment(
 			array(ROLE_ID_SITE_ADMIN, ROLE_ID_MANAGER),
-			array('index', 'recheck', 'sendEmail', 'ignore', 'run', 'email', 'discussion', 'moveFile', 'state')
+			array('index', 'recheck', 'sendEmail', 'ignore', 'ignoreCheck', 'run', 'email', 'discussion', 'moveFile', 'state')
 		);
 		$this->addRoleAssignment(
 			array(ROLE_ID_SUB_EDITOR, ROLE_ID_ASSISTANT),
-			array('recheck', 'sendEmail', 'ignore', 'run', 'email', 'discussion', 'moveFile', 'state')
+			array('recheck', 'sendEmail', 'ignore', 'ignoreCheck', 'run', 'email', 'discussion', 'moveFile', 'state')
 		);
 		// Running a check (recheck, run) also needs the user to be assigned to the
 		// submission as an editor: see EducativeGatePlugin::canRunCheck().
@@ -43,7 +43,7 @@ class EducativeGateHandler extends Handler {
 		import('lib.pkp.classes.security.authorization.ContextAccessPolicy');
 		$this->addPolicy(new ContextAccessPolicy($request, $roleAssignments));
 		$op = $request->getRouter()->getRequestedOp($request);
-		if (in_array($op, array('recheck', 'sendEmail', 'ignore', 'run', 'email', 'discussion', 'moveFile', 'state'), true)) {
+		if (in_array($op, array('recheck', 'sendEmail', 'ignore', 'ignoreCheck', 'run', 'email', 'discussion', 'moveFile', 'state'), true)) {
 			// Editors may only act on submissions they can access.
 			import('lib.pkp.classes.security.authorization.SubmissionAccessPolicy');
 			$this->addPolicy(new SubmissionAccessPolicy($request, $args, $roleAssignments, 'submissionId'));
@@ -289,6 +289,35 @@ class EducativeGateHandler extends Handler {
 			$dao->setEditorAction($latest['report_id'], 'ignored', $this->userId($request));
 			self::$plugin->logEvent($submission, 'plugins.generic.educativeGate.log.ignored', array(
 				'status' => __('plugins.generic.educativeGate.status.' . $latest['status']),
+			));
+		}
+		$this->backToWorkflow($request, $submission->getId());
+	}
+
+	/**
+	 * Ignore one failed check (or undo that with undo=1): it keeps its result but
+	 * no longer affects the label. Kept when EducativeGate runs again.
+	 * Only an editor assigned to the submission may do this.
+	 */
+	public function ignoreCheck($args, $request) {
+		$submission = $this->requireSubmissionPost($request);
+		if (!self::$plugin->canRunCheck($submission, $request->getUser())) {
+			$this->notifyError($request, 'plugins.generic.educativeGate.stage.notYourSubmission');
+			$this->backToWorkflow($request, $submission->getId());
+		}
+		$key = (string) $request->getUserVar('check');
+		$undo = (bool) $request->getUserVar('undo');
+		$dao = self::$plugin->getReportDao();
+		$latest = $dao->getLatest($submission->getId());
+		$keys = $latest ? array_column(isset($latest['details']['checks']) ? $latest['details']['checks'] : array(), 'key') : array();
+		if ($latest && in_array($key, $keys, true)) {
+			$user = $request->getUser();
+			$info = $undo ? null : array('by' => $user ? $user->getFullName() : '', 'date' => Core::getCurrentDate());
+			$report = EducativeGatePlugin::setIgnored($latest['details'], $key, $info);
+			$dao->updateReport($latest['report_id'], $report);
+			self::$plugin->logEvent($submission, $undo ? 'plugins.generic.educativeGate.log.checkUnignored' : 'plugins.generic.educativeGate.log.checkIgnored', array(
+				'check' => __('plugins.generic.educativeGate.checkName.' . $key),
+				'status' => __('plugins.generic.educativeGate.status.' . $report['status']),
 			));
 		}
 		$this->backToWorkflow($request, $submission->getId());

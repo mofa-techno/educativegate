@@ -166,6 +166,57 @@ class EducativeGateEngine
         return $out;
     }
 
+    /**
+     * Keys of the checks (among $keys) that failed and can still be ignored.
+     */
+    public static function ignorableKeys(array $report, array $keys): array
+    {
+        $out = [];
+        foreach (isset($report['checks']) ? $report['checks'] : [] as $c) {
+            if (in_array($c['key'], $keys, true) && empty($c['ignored']) && $c['status'] === CheckResult::FAIL && !empty($c['affectsDecision'])) {
+                $out[] = $c['key'];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Mark one check of a report as ignored by the editor, or undo that.
+     * An ignored check keeps its result but no longer affects the label; the
+     * overall status is computed again. The ignored keys are kept in
+     * $report['ignored'] and carried over to the next run (see runCheck()).
+     *
+     * @param array $report Report details (engine output)
+     * @param string $key Check key
+     * @param array|null $info ['by' => name, 'date' => Y-m-d H:i:s], or null to undo
+     * @return array The report
+     */
+    public static function setIgnored(array $report, string $key, ?array $info): array
+    {
+        $ignored = isset($report['ignored']) && is_array($report['ignored']) ? $report['ignored'] : [];
+        if ($info === null) {
+            unset($ignored[$key]);
+        } else {
+            $ignored[$key] = $info;
+        }
+        $report['ignored'] = $ignored;
+        foreach ($report['checks'] as $i => $c) {
+            if ($c['key'] !== $key) {
+                continue;
+            }
+            if ($info !== null && empty($c['ignored'])) {
+                $c['ignored'] = array_merge($info, array('affectsDecision' => !empty($c['affectsDecision'])));
+                $c['affectsDecision'] = false;
+            } elseif ($info === null && !empty($c['ignored'])) {
+                $c['affectsDecision'] = !empty($c['ignored']['affectsDecision']);
+                unset($c['ignored']);
+            }
+            $report['checks'][$i] = $c;
+        }
+        $report['status'] = CheckResult::overall($report['checks']);
+        return $report;
+    }
+
     /** How good a status is, for comparing two runs */
     private const RANK = [
         CheckResult::FAIL => 0,

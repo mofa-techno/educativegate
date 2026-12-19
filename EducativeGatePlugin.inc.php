@@ -129,6 +129,16 @@ class EducativeGatePlugin extends GenericPlugin {
 		return !in_array($type, array('docx', 'doc', 'none'), true);
 	}
 
+	/** @see EducativeGateEngine::ignorableKeys() */
+	public static function ignorableKeys(array $report, array $keys) {
+		return EducativeGateEngine::ignorableKeys($report, $keys);
+	}
+
+	/** @see EducativeGateEngine::setIgnored() */
+	public static function setIgnored(array $report, $key, $info) {
+		return EducativeGateEngine::setIgnored($report, $key, $info);
+	}
+
 	/**
 	 * May this user run EducativeGate on this submission? Only an editor who is
 	 * logged in and is himself assigned to the submission as an editor
@@ -261,8 +271,14 @@ class EducativeGatePlugin extends GenericPlugin {
 		// Who ran it: the editor who started the check.
 		$user = in_array($trigger, array('manual', 'stage'), true) ? Application::get()->getRequest()->getUser() : null;
 		$report['runBy'] = $user ? $user->getFullName() : '';
-		// Before/after: what changed since the previous editorial report.
 		$previous = $this->getReportDao()->getLatest($submission->getId());
+		// Checks the editor chose to ignore stay ignored in the new run.
+		if ($previous && !empty($previous['details']['ignored'])) {
+			foreach ((array) $previous['details']['ignored'] as $key => $info) {
+				$report = self::setIgnored($report, $key, (array) $info);
+			}
+		}
+		// Before/after: what changed since the previous editorial report.
 		if ($previous) {
 			$report['comparison'] = self::comparisonData($previous, $report);
 		}
@@ -814,6 +830,7 @@ class EducativeGatePlugin extends GenericPlugin {
 				'summary' => __('plugins.generic.educativeGate.stage.done.' . $report['status']),
 				'comparison' => !empty($report['comparison']) ? $this->comparisonSummary($report['comparison']) : '',
 				'needsDocx' => self::needsDocx($report),
+				'ignorable' => self::ignorableKeys($report, EducativeGateEngine::CORE_CHECKS),
 			);
 		}
 
@@ -839,7 +856,12 @@ class EducativeGatePlugin extends GenericPlugin {
 			);
 		}
 		if (in_array($step, EducativeGateEngine::CORE_CHECKS, true)) {
-			$rows = $this->presentChecks(array($engine->check($step, $manuscript, $settings)->toArray()));
+			$check = $engine->check($step, $manuscript, $settings)->toArray();
+			$latest = $this->getReportDao()->getLatest($submission->getId());
+			if ($latest && !empty($latest['details']['ignored'][$step])) {
+				$check = self::setIgnored(array('checks' => array($check)), $step, (array) $latest['details']['ignored'][$step])['checks'][0];
+			}
+			$rows = $this->presentChecks(array($check));
 			return array('status' => $rows[0]['status'], 'statusLabel' => $rows[0]['statusLabel'], 'summary' => $rows[0]['summary']);
 		}
 		if ($step === 'extra') {
@@ -915,7 +937,13 @@ class EducativeGatePlugin extends GenericPlugin {
 		foreach (EducativeGateEngine::CORE_CHECKS as $key) {
 			if (isset($byKey[$key])) {
 				$rows = $this->presentChecks(array($byKey[$key]));
-				$out[$key] = array('status' => $rows[0]['status'], 'statusLabel' => $rows[0]['statusLabel'], 'summary' => $rows[0]['summary']);
+				$out[$key] = array(
+					'status' => $rows[0]['status'],
+					'statusLabel' => $rows[0]['statusLabel'],
+					'summary' => $rows[0]['summary'],
+					'ignorable' => $rows[0]['ignorable'],
+					'ignoredNote' => $rows[0]['ignoredNote'],
+				);
 			}
 		}
 
@@ -940,14 +968,14 @@ class EducativeGatePlugin extends GenericPlugin {
 	 */
 	public static function stepLook($status) {
 		// OJS 3.3 palette: success green, review-stage orange, warnable pink-red, grey text.
-		$colors = array('pass' => '#00B24E', 'revise' => '#e08914', 'manual' => '#e08914', 'fail' => '#D00A6C', 'info' => '#757575', 'skipped' => '#757575');
+		$colors = array('pass' => '#00B24E', 'revise' => '#e08914', 'manual' => '#e08914', 'fail' => '#D00A6C', 'info' => '#757575', 'skipped' => '#757575', 'ignored' => '#757575');
 		$badges = array(
 			'pass' => 'pkpBadge pkpBadge--isSuccess',
 			'revise' => 'pkpBadge educativegate-badge--revise',
 			'manual' => 'pkpBadge educativegate-badge--revise',
 			'fail' => 'pkpBadge pkpBadge--isWarnable',
 		);
-		$icons = array('pass' => '✓', 'revise' => '!', 'manual' => '!', 'fail' => '✕', 'info' => 'i', 'skipped' => '–');
+		$icons = array('pass' => '✓', 'revise' => '!', 'manual' => '!', 'fail' => '✕', 'info' => 'i', 'skipped' => '–', 'ignored' => '–');
 		return array(
 			'color' => isset($colors[$status]) ? $colors[$status] : '#757575',
 			'badge' => isset($badges[$status]) ? $badges[$status] : 'pkpBadge',
@@ -1114,11 +1142,19 @@ class EducativeGatePlugin extends GenericPlugin {
 			foreach ((array) (isset($c['summaryParams']) ? $c['summaryParams'] : array()) as $k => $v) {
 				$params[$k] = is_scalar($v) || $v === null ? (string) $v : json_encode($v);
 			}
+			$ignored = !empty($c['ignored']) ? (array) $c['ignored'] : null;
 			$rows[] = array(
 				'key' => $c['key'],
 				'name' => __('plugins.generic.educativeGate.checkName.' . $c['key']),
-				'status' => $c['status'],
-				'statusLabel' => __('plugins.generic.educativeGate.status.' . $c['status']),
+				// An ignored check is shown as "Ignored"; its result stays visible.
+				'status' => $ignored ? 'ignored' : $c['status'],
+				'statusLabel' => __('plugins.generic.educativeGate.status.' . ($ignored ? 'ignored' : $c['status'])),
+				'ignorable' => !$ignored && $c['status'] === CheckResult::FAIL && !empty($c['affectsDecision']),
+				'ignoredNote' => $ignored ? __('plugins.generic.educativeGate.report.ignoredBy', array(
+					'name' => isset($ignored['by']) ? (string) $ignored['by'] : '',
+					'date' => isset($ignored['date']) ? (string) $ignored['date'] : '',
+					'status' => __('plugins.generic.educativeGate.status.' . $c['status']),
+				)) : '',
 				'core' => in_array($c['key'], array('language', 'authors', 'references'), true),
 				'affectsDecision' => !empty($c['affectsDecision']),
 				'summary' => __($c['summaryKey'], $params),
