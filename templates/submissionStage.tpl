@@ -23,13 +23,16 @@
 		<p class="educativegate-note educativegate-stage__assign"{if $educativeGateStageEditorAssigned} style="display:none"{/if}>{translate key="plugins.generic.educativeGate.stage.assignFirst"}</p>
 		<p class="educativegate-note educativegate-stage__notyours"{if !$educativeGateStageEditorAssigned || $educativeGateStageCanRun} style="display:none"{/if}>{translate key="plugins.generic.educativeGate.stage.notYourSubmission"}</p>
 		{if $educativeGateStageFinal}{assign var="egPct" value=100}{else}{assign var="egPct" value=0}{/if}
+		{* The progress and the steps stay hidden until the editor presses Start (shown at once when a saved report exists). *}
+		<div class="educativegate-stage__process"{if !$educativeGateStageReport} style="display:none"{/if}>
 		<div class="educativegate-progress educativegate-stage__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{$egPct}" aria-label="{translate key="plugins.generic.educativeGate.stage.progress"}">
 			<div class="educativegate-progress__bar educativegate-stage__bar" style="width:{$egPct}%"></div>
 		</div>
 		<div class="educativegate-progress__label educativegate-stage__percent">{$egPct}%</div>
+		</div>
 	</div>
 
-	<table>
+	<table class="educativegate-stage__process"{if !$educativeGateStageReport} style="display:none"{/if}>
 		<thead>
 			<tr>
 				<th scope="col">{translate key="plugins.generic.educativeGate.report.check"}</th>
@@ -372,6 +375,7 @@
 	button.on('click', function () {ldelim}
 		running = true;
 		button.prop('disabled', true);
+		root.find('.educativegate-stage__process').show();
 		root.find('.educativegate-stage__bar').removeClass('is-failed');
 		root.find('.educativegate-stage__result').hide().empty();
 		items.each(function () {ldelim}
