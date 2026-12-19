@@ -12,7 +12,7 @@ Semua pemeriksaan berjalan di server jurnal. Isi naskah tidak dikirim ke layanan
 
 ## Instalasi
 
-Syarat: OJS **3.3.0.x** (diuji pada 3.3.0-24), PHP 7.3 atau lebih baru dengan ekstensi `zip`, `xmlreader`, dan `mbstring`. `pdftotext` (poppler-utils) bersifat opsional; jika ada, bahasa naskah PDF juga bisa diperiksa.
+Syarat: OJS **3.3.0.x** (diuji pada 3.3.0-24), PHP 7.3 atau lebih baru dengan ekstensi `zip`, `xmlreader`, dan `mbstring`. Naskah `.docx`, `.doc`, dan PDF bisa dibaca. `pdftotext` (poppler-utils) bersifat opsional; jika ada, bahasa naskah PDF juga bisa diperiksa.
 
 ```bash
 cd /path/to/ojs/plugins/generic
@@ -58,6 +58,7 @@ Penulis mengirim revisi → editor yang ditugaskan menjalankan ulang EducativeGa
 
 - Setiap kalimat dari judul, abstrak, kata kunci, dan isi naskah (kecuali bagian *References*) diklasifikasikan sebagai Inggris atau Indonesia dengan model kata fungsi dan imbuhan lokal.
 - Ambang bawaan: ≥ 90% berarti Lolos, 70–89% berarti Perlu Revisi, < 70% berarti Tidak Memenuhi Syarat.
+- Jika isi file naskah tidak terbaca, bahasa **tidak pernah Lolos** hanya dari metadata: statusnya *Perlu dicek manual*, karena judul dan abstrak metadata sering berbahasa Inggris walaupun naskahnya berbahasa Indonesia.
 - Jika ada abstrak berbahasa Indonesia ("Abstrak") yang tertinggal di file, letak paragrafnya ditandai. Abstrak metadata yang berbahasa Indonesia selalu memberi status minimal Perlu Revisi.
 
 ### 2. Penulis luar negeri (`classes/checks/AuthorCountryCheck.php`)
@@ -78,7 +79,7 @@ Penulis mengirim revisi → editor yang ditugaskan menjalankan ulang EducativeGa
 
 ### 3. Aplikasi manajemen referensi (`classes/checks/ReferenceManagerCheck.php`, `classes/docx/DocxParser.php`)
 
-File `.docx` dibuka (ZipArchive), lalu `word/document.xml` dibaca untuk mencari jejak aplikasi sitasi:
+File `.docx` dibuka (ZipArchive), lalu `word/document.xml` dibaca untuk mencari jejak aplikasi sitasi. File Word 97–2003 (`.doc`) dibaca langsung oleh `classes/docx/DocParser.php` (PHP murni, tanpa antiword atau LibreOffice di server); field code sitasinya dikenali dengan cara yang sama:
 
 | Aplikasi | Jejak yang dikenali |
 |---|---|
@@ -90,7 +91,7 @@ File `.docx` dibuka (ZipArchive), lalu `word/document.xml` dibaca untuk mencari 
 
 - Sitasi yang diketik manual dideteksi di teks di luar field, misalnya `(Smith, 2020)`, `Smith et al. (2020)`, atau `[3]`.
 - Skor dihitung sebagai sitasi field code ÷ (field code + manual). ≥ 80% berarti Lolos; 1–79% berarti Perlu Revisi; 0% berarti Tidak Memenuhi Syarat.
-- Naskah PDF tidak menyimpan field code, sehingga ditandai *Perlu dicek manual* (dihitung Perlu Revisi bila `.docx` diwajibkan).
+- Naskah PDF tidak menyimpan field code, sehingga ditandai *Perlu dicek manual* (dihitung Perlu Revisi bila `.docx` diwajibkan). Mendeley Cite (versi baru) hanya ada di `.docx`.
 - Sebagai informasi juga ditampilkan jumlah referensi dan persentase referensi 10 tahun terakhir.
 
 ### Pemeriksaan opsional (`classes/checks/OptionalChecks.php`)
@@ -162,6 +163,7 @@ classes/EducativeGateEngine.php          menjalankan semua pemeriksaan → lapor
 classes/EducativeGateSettings.php        nama, tipe, dan nilai bawaan pengaturan
 classes/checks/                    LanguageCheck, AuthorCountryCheck, ReferenceManagerCheck, OptionalChecks
 classes/docx/DocxParser.php        pembaca .docx (field code, content control, baris, text box, footnote, properti file)
+classes/docx/DocParser.php         pembaca .doc Word 97–2003 (OLE, piece table, field code, properti file)
 templates/                         tab laporan, halaman rekap, formulir pengaturan
 locale/en_US, locale/id_ID         teks antarmuka dua bahasa
 tests/                             uji pembacaan blok penulis dari file naskah
@@ -173,12 +175,12 @@ tests/                             uji pembacaan blok penulis dari file naskah
 php tests/run.php
 ```
 
-Uji ini membaca contoh naskah di `tests/fixtures/` (blok penulis dengan Shift+Enter, text box, footnote, banyak baris kosong, gelar, afiliasi tanpa negara, tabel, dan teks PDF) dan memastikan penulis asing di file terbaca beserta negaranya. Butuh PHP dengan ekstensi `zip`, `xmlreader`, dan `mbstring`.
+Uji ini membaca contoh naskah di `tests/fixtures/` (blok penulis dengan Shift+Enter, text box, footnote, banyak baris kosong, gelar, afiliasi tanpa negara, tabel, file `.doc` Word 97–2003, dan teks PDF) dan memastikan penulis asing di file terbaca beserta negaranya. Uji juga memastikan naskah `.doc` berbahasa Indonesia tidak lolos pemeriksaan bahasa, dan metadata saja tidak cukup untuk Lolos. Butuh PHP dengan ekstensi `zip`, `xmlreader`, dan `mbstring`.
 
 ## Batasan versi ini
 
 - Badge status belum muncul langsung di daftar *Submissions* OJS (komponen Vue tanpa hook). Status tampil di label tab workflow dan di halaman Rekap EducativeGate.
-- Naskah `.doc` (format Word lama), `.odt`, dan `.rtf` belum dibaca isinya; minta penulis mengirim `.docx`. Naskah PDF hanya terbaca bila server punya `pdftotext`.
+- Naskah `.odt` dan `.rtf` belum dibaca isinya; minta penulis mengirim `.docx` atau `.doc`. Naskah PDF hanya terbaca bila server punya `pdftotext`. File `.doc` yang diberi kata sandi tidak bisa dibaca.
 - Afiliasi yang tidak menyebut negara, tidak punya email berdomain negara, dan tidak memuat kota yang dikenali tidak bisa ditentukan negaranya.
 - Mode **Otomatis** (menolak naskah langsung) dan pemeriksaan kemiripan (iThenticate/Turnitin) belum dibuat.
 

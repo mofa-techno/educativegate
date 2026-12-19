@@ -885,9 +885,12 @@ class EducativeGatePlugin extends GenericPlugin {
 			$out['read'] = array('status' => CheckResult::FAIL, 'statusLabel' => __('plugins.generic.educativeGate.status.fail'), 'summary' => __('plugins.generic.educativeGate.check.references.noFile'));
 		} else {
 			$authors = isset($byKey['authors']['details']['authors']) ? count($byKey['authors']['details']['authors']) : 0;
+			// Found but its text could not be read (e.g. .odt, a protected .doc): check manually.
+			$readStatus = isset($byKey['language']['details']['bodyChecked']) && !$byKey['language']['details']['bodyChecked']
+				? CheckResult::MANUAL : CheckResult::PASS;
 			$out['read'] = array(
-				'status' => CheckResult::PASS,
-				'statusLabel' => __('plugins.generic.educativeGate.status.pass'),
+				'status' => $readStatus,
+				'statusLabel' => __('plugins.generic.educativeGate.status.' . $readStatus),
 				'summary' => __('plugins.generic.educativeGate.stage.read.summaryShort', array(
 					'file' => isset($details['file']) ? (string) $details['file'] : '',
 					'type' => strtoupper($fileType),

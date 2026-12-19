@@ -27,7 +27,7 @@ class Manuscript
      */
     public $authors = [];
 
-    /** @var string docx|pdf|other|none */
+    /** @var string docx|doc|pdf|odt|rtf|other|none */
     public $fileType = 'none';
 
     /** @var string|null Original file name of the checked manuscript */

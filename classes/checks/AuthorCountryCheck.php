@@ -464,13 +464,17 @@ class AuthorCountryCheck
     }
 
     /**
-     * Marker in front of an affiliation ("1Faculty", "a) School", "§3 University").
+     * Marker in front of an affiliation ("1Faculty", "(1) Faculty", "a) School", "§3 University").
      *
      * @return array{0:string, 1:string} [marker, text]
      */
     protected static function splitMarker(string $line): array
     {
         if (preg_match('/^(§§?[0-9]+)\s*(.+)$/u', $line, $mm)) {
+            return [$mm[1], trim($mm[2])];
+        }
+        if (preg_match('/^[(\[]([0-9]{1,2}|[a-e])[)\]]\s*(.+)$/u', $line, $mm)) {
+            // "(1) Faculty ..." or "[1] Faculty ..."
             return [$mm[1], trim($mm[2])];
         }
         if (preg_match('/^([0-9]{1,2}|[a-e]|\*|†)(?=\s*\p{Lu})\s*[.)]?\s*(.+)$/u', $line, $mm)) {

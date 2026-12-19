@@ -64,6 +64,9 @@ msgstr "Bahasa Inggris {$percent}% kalimat"
 msgid "plugins.generic.educativeGate.check.language.noText"
 msgstr "Tidak ada teks yang bisa dibaca; periksa bahasa secara manual."
 
+msgid "plugins.generic.educativeGate.check.language.metadataOnly"
+msgstr "Hanya metadata yang terbaca (bahasa Inggris {$percent}%). Isi file naskah tidak terbaca: periksa bahasanya secara manual."
+
 msgid "plugins.generic.educativeGate.check.authors.summary"
 msgstr "Penulis luar negeri dengan data konsisten: {$count} ({$countries}); dinyatakan luar negeri: {$foreign}; minimal: {$min}"
 
@@ -77,7 +80,7 @@ msgid "plugins.generic.educativeGate.check.references.noCitations"
 msgstr "Tidak ditemukan sitasi di dalam teks."
 
 msgid "plugins.generic.educativeGate.check.references.notDocx"
-msgstr "Naskah berupa file {$fileType} yang tidak menyimpan field code sitasi: cek manual atau minta file .docx."
+msgstr "Naskah berformat {$fileType} yang tidak menyimpan field code sitasi: periksa manual atau minta file .docx atau .doc."
 
 msgid "plugins.generic.educativeGate.check.references.noFile"
 msgstr "File naskah tidak ditemukan."

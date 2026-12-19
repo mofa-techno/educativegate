@@ -64,6 +64,9 @@ msgstr "English {$percent}% of sentences"
 msgid "plugins.generic.educativeGate.check.language.noText"
 msgstr "No text could be read; check the language manually."
 
+msgid "plugins.generic.educativeGate.check.language.metadataOnly"
+msgstr "Only the metadata could be read (English {$percent}%). The manuscript file was not read: check its language manually."
+
 msgid "plugins.generic.educativeGate.check.authors.summary"
 msgstr "Foreign co-authors with consistent data: {$count} ({$countries}); declared foreign: {$foreign}; required: {$min}"
 
@@ -77,7 +80,7 @@ msgid "plugins.generic.educativeGate.check.references.noCitations"
 msgstr "No in-text citations were found."
 
 msgid "plugins.generic.educativeGate.check.references.notDocx"
-msgstr "The manuscript is a {$fileType} file, which keeps no citation field codes: check manually or ask for a .docx."
+msgstr "The manuscript is in {$fileType} format, which keeps no citation field codes: check manually or ask for a .docx or .doc file."
 
 msgid "plugins.generic.educativeGate.check.references.noFile"
 msgstr "No manuscript file was found."

@@ -13,6 +13,7 @@ import('lib.pkp.classes.submission.SubmissionFile'); // SUBMISSION_FILE_* consta
 
 use EducativeGate\checks\Manuscript;
 use EducativeGate\docx\DocxParser;
+use EducativeGate\docx\DocParser;
 use Illuminate\Database\Capsule\Manager as Capsule;
 
 class EducativeGateDataCollector {
@@ -68,14 +69,16 @@ class EducativeGateDataCollector {
 		$name = (string) $file->getLocalizedData('name');
 		$ext = $this->fileExtension($file);
 		$m->fileName = $name;
-		$m->fileType = $ext === 'docx' ? 'docx' : ($ext === 'pdf' ? 'pdf' : 'other');
+		// docx, doc and pdf are read; odt and rtf are not (yet).
+		$m->fileType = $ext !== '' ? $ext : 'other';
 
 		$tmp = tempnam(sys_get_temp_dir(), 'educativegate');
 		try {
 			$contents = Services::get('file')->fs->read($file->getData('path'));
 			file_put_contents($tmp, $contents);
-			if ($m->fileType === 'docx') {
-				$parsed = DocxParser::parseFile($tmp);
+			if ($m->fileType === 'docx' || $m->fileType === 'doc') {
+				// A .doc may really be a .docx (or the other way round): go by the content.
+				$parsed = substr($contents, 0, 2) === 'PK' ? DocxParser::parseFile($tmp) : DocParser::parseFile($tmp);
 				$m->paragraphs = $parsed['paragraphs'];
 				$m->footnotes = isset($parsed['footnotes']) ? $parsed['footnotes'] : array();
 				$m->citations = $parsed['citations'];

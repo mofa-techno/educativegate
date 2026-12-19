@@ -40,7 +40,8 @@ class ReferenceManagerCheck
 
         $info = $this->referenceInfo($m);
 
-        if ($m->fileType !== 'docx') {
+        // .docx and Word 97-2003 .doc both keep the citation field codes.
+        if ($m->fileType !== 'docx' && $m->fileType !== 'doc') {
             return new CheckResult(
                 self::KEY,
                 CheckResult::MANUAL,

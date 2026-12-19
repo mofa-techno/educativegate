@@ -9,13 +9,16 @@
  */
 
 $root = dirname(__DIR__);
-foreach (['CheckResult', 'Manuscript', 'AuthorCountryCheck'] as $class) {
+foreach (['CheckResult', 'Manuscript', 'AuthorCountryCheck', 'LanguageCheck'] as $class) {
     require_once "$root/classes/checks/$class.php";
 }
 require_once "$root/classes/docx/DocxParser.php";
+require_once "$root/classes/docx/DocParser.php";
 
 use EducativeGate\checks\AuthorCountryCheck;
+use EducativeGate\checks\LanguageCheck;
 use EducativeGate\checks\Manuscript;
+use EducativeGate\docx\DocParser;
 use EducativeGate\docx\DocxParser;
 
 $countries = json_decode(file_get_contents(__DIR__ . '/fixtures/countries.json'), true);
@@ -30,6 +33,8 @@ $cases = [
     'F_email_only.docx' => ['Tran Van Minh' => 'VN', 'Dewi Lestari' => 'ID'],
     'G_table.docx' => ['Kim Min-jun' => 'KR', 'Agus Salim' => 'ID'],
     'H_python_docx.docx' => ['Lim Wei Ling' => 'SG', 'Hendra Gunawan' => 'ID'],
+    // Word 97-2003 .doc, "(1)" markers, a line break inside the affiliation
+    'I_word97_indonesian.doc' => ['Rina Kusuma' => 'ID', 'Ahmad Faiz Hamzah' => 'MY'],
 ];
 
 $failed = 0;
@@ -50,7 +55,8 @@ $check = function (string $label, Manuscript $m, array $want) use (&$failed) {
 };
 
 foreach ($cases as $file => $want) {
-    $parsed = DocxParser::parseFile(__DIR__ . '/fixtures/' . $file);
+    $path = __DIR__ . '/fixtures/' . $file;
+    $parsed = substr($file, -4) === '.doc' ? DocParser::parseFile($path) : DocxParser::parseFile($path);
     $m = new Manuscript();
     $m->paragraphs = $parsed['paragraphs'];
     $m->footnotes = $parsed['footnotes'];
@@ -68,6 +74,28 @@ foreach (preg_split('/\n\s*\n/u', $text) as $block) {
 }
 $m->countryNames = $countries;
 $check('PDF text', $m, ['Sari Puspita' => 'ID', 'Mohd Azlan Ismail' => 'MY']);
+
+// Language: an Indonesian .doc with English metadata must not pass,
+// and English metadata alone (file not read) must not pass either.
+$lang = function (string $label, Manuscript $m, string $want) use (&$failed) {
+    $m->title = 'The Effect of Project-Based Learning on Students Critical Thinking';
+    $m->abstract = 'This study aims to determine the effect of project-based learning on the critical thinking skills of secondary school students. The method used was a quasi-experiment with a control group design. The results show that project-based learning can significantly improve students critical thinking skills.';
+    $m->keywords = ['project-based learning', 'critical thinking'];
+    $status = (new LanguageCheck())->run($m, ['passThreshold' => 90, 'reviseThreshold' => 70])->status;
+    $ok = $status === $want;
+    echo ($ok ? 'ok   ' : 'FAIL ') . $label . ($ok ? '' : " (expected $want, got $status)") . "\n";
+    if (!$ok) {
+        $failed++;
+    }
+};
+$m = new Manuscript();
+$parsed = DocParser::parseFile(__DIR__ . '/fixtures/I_word97_indonesian.doc');
+$m->paragraphs = $parsed['paragraphs'];
+$m->fileType = 'doc';
+$lang('language: Indonesian .doc text', $m, 'fail');
+$m = new Manuscript();
+$m->fileType = 'other';
+$lang('language: metadata only, file not read', $m, 'manual');
 
 echo $failed ? "\n$failed test(s) failed\n" : "\nAll tests passed\n";
 exit($failed ? 1 : 0);

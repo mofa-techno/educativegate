@@ -110,6 +110,13 @@ class LanguageCheck
             $summaryKey = 'plugins.generic.educativeGate.check.language.summary';
         }
 
+        // Only the metadata could be read: English metadata says nothing about the
+        // manuscript itself (often written in Indonesian), so never pass on it alone.
+        if ($status === CheckResult::PASS && !$m->hasFileText()) {
+            $status = CheckResult::MANUAL;
+            $summaryKey = 'plugins.generic.educativeGate.check.language.metadataOnly';
+        }
+
         // The metadata abstract itself in Indonesian is always worth a revision.
         if ($status === CheckResult::PASS && ($perPart['abstract']['percent'] ?? 100) < $revise) {
             $status = CheckResult::REVISE;
