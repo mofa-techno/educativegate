@@ -8,6 +8,9 @@
  * @brief /educativegate/... pages and actions:
  *  - index: recap of all screened submissions and monthly statistics
  *  - recheck, sendEmail, ignore: buttons of the "EducativeGate" workflow tab
+ *  - run: the "Start EducativeGate" button of the Submission stage panel
+ *
+ * A check runs only when an assigned editor starts it (no automatic runs).
  */
 
 import('classes.handler.Handler');
@@ -26,21 +29,21 @@ class EducativeGateHandler extends Handler {
 		$this->_isBackendPage = true;
 		$this->addRoleAssignment(
 			array(ROLE_ID_SITE_ADMIN, ROLE_ID_MANAGER),
-			array('index', 'recheck', 'sendEmail', 'ignore', 'run', 'email', 'discussion', 'moveFile', 'state', 'selfCheck')
+			array('index', 'recheck', 'sendEmail', 'ignore', 'run', 'email', 'discussion', 'moveFile', 'state')
 		);
 		$this->addRoleAssignment(
 			array(ROLE_ID_SUB_EDITOR, ROLE_ID_ASSISTANT),
-			array('recheck', 'sendEmail', 'ignore', 'run', 'email', 'discussion', 'moveFile', 'state', 'selfCheck')
+			array('recheck', 'sendEmail', 'ignore', 'run', 'email', 'discussion', 'moveFile', 'state')
 		);
-		// Authors check their own submission in the wizard.
-		$this->addRoleAssignment(array(ROLE_ID_AUTHOR), array('selfCheck'));
+		// Running a check (recheck, run) also needs the user to be assigned to the
+		// submission as an editor: see EducativeGatePlugin::canRunCheck().
 	}
 
 	public function authorize($request, &$args, $roleAssignments) {
 		import('lib.pkp.classes.security.authorization.ContextAccessPolicy');
 		$this->addPolicy(new ContextAccessPolicy($request, $roleAssignments));
 		$op = $request->getRouter()->getRequestedOp($request);
-		if (in_array($op, array('recheck', 'sendEmail', 'ignore', 'run', 'email', 'discussion', 'moveFile', 'state', 'selfCheck'), true)) {
+		if (in_array($op, array('recheck', 'sendEmail', 'ignore', 'run', 'email', 'discussion', 'moveFile', 'state'), true)) {
 			// Editors may only act on submissions they can access.
 			import('lib.pkp.classes.security.authorization.SubmissionAccessPolicy');
 			$this->addPolicy(new SubmissionAccessPolicy($request, $args, $roleAssignments, 'submissionId'));
@@ -121,6 +124,10 @@ class EducativeGateHandler extends Handler {
 
 	public function recheck($args, $request) {
 		$submission = $this->requireSubmissionPost($request);
+		if (!self::$plugin->canRunCheck($submission, $request->getUser())) {
+			$this->notifyError($request, 'plugins.generic.educativeGate.stage.notYourSubmission');
+			$this->backToWorkflow($request, $submission->getId());
+		}
 		self::$plugin->runCheck($submission, 'manual');
 		$this->backToWorkflow($request, $submission->getId());
 	}
@@ -137,6 +144,9 @@ class EducativeGateHandler extends Handler {
 		if (!self::$plugin->editorAssigned($submission)) {
 			return new JSONMessage(false, __('plugins.generic.educativeGate.stage.assignFirst'));
 		}
+		if (!self::$plugin->canRunCheck($submission, $request->getUser())) {
+			return new JSONMessage(false, __('plugins.generic.educativeGate.stage.notYourSubmission'));
+		}
 		$step = (string) $request->getUserVar('step');
 		$allowed = array('read', 'language', 'authors', 'references', 'extra', 'save');
 		if (!in_array($step, $allowed, true)) {
@@ -146,52 +156,6 @@ class EducativeGateHandler extends Handler {
 			return new JSONMessage(true, self::$plugin->runStep($submission, $step));
 		} catch (Throwable $e) {
 			error_log('EducativeGate: step ' . $step . ' failed for submission ' . $submission->getId() . ': ' . $e->getMessage());
-			return new JSONMessage(false, __('plugins.generic.educativeGate.stage.error'));
-		}
-	}
-
-	/**
-	 * The author's own check on the last wizard step. Returns JSON. Only while
-	 * the submission is still being written (not yet submitted).
-	 */
-	public function selfCheck($args, $request) {
-		import('lib.pkp.classes.core.JSONMessage');
-		if (!$request->isPost() || !$request->checkCSRF()) {
-			return new JSONMessage(false, __('plugins.generic.educativeGate.stage.error'));
-		}
-		$submission = $this->getAuthorizedContextObject(ASSOC_TYPE_SUBMISSION);
-		$context = $request->getContext();
-		if (!self::$plugin->getSettings($context->getId())['authorSelfCheck']) {
-			return new JSONMessage(false, __('plugins.generic.educativeGate.self.off'));
-		}
-		if (!$submission->getData('submissionProgress')) {
-			return new JSONMessage(false, __('plugins.generic.educativeGate.self.submitted'));
-		}
-		try {
-			$plugin = self::$plugin;
-			$report = $plugin->selfCheck($submission);
-			$look = EducativeGatePlugin::stepLook($report['status']);
-			$rows = array();
-			foreach ($plugin->authorRows($report) as $row) {
-				$rows[] = array(
-					'name' => $row['name'],
-					'status' => $row['status'],
-					'statusLabel' => $row['statusLabel'],
-					'badge' => $row['badge'],
-					'icon' => $row['icon'],
-					'summary' => $row['summary'],
-					'advice' => $row['advice'],
-				);
-			}
-			return new JSONMessage(true, array(
-				'status' => $report['status'],
-				'statusLabel' => __('plugins.generic.educativeGate.status.' . $report['status']),
-				'badge' => $look['badge'],
-				'summary' => __('plugins.generic.educativeGate.self.result.' . $report['status']),
-				'rows' => $rows,
-			));
-		} catch (Throwable $e) {
-			error_log('EducativeGate: self-check failed for submission ' . $submission->getId() . ': ' . $e->getMessage());
 			return new JSONMessage(false, __('plugins.generic.educativeGate.stage.error'));
 		}
 	}
@@ -340,16 +304,20 @@ class EducativeGateHandler extends Handler {
 		$submission = $this->getAuthorizedContextObject(ASSOC_TYPE_SUBMISSION);
 		if (!self::$plugin->editorAssigned($submission)) {
 			// Same rule as OJS decisions: assign an editor first.
-			import('classes.notification.NotificationManager');
-			$user = $request->getUser();
-			if ($user) {
-				(new NotificationManager())->createTrivialNotification($user->getId(), NOTIFICATION_TYPE_ERROR, array(
-					'contents' => __('plugins.generic.educativeGate.stage.assignFirst'),
-				));
-			}
+			$this->notifyError($request, 'plugins.generic.educativeGate.stage.assignFirst');
 			$this->backToWorkflow($request, $submission->getId());
 		}
 		return $submission;
+	}
+
+	protected function notifyError($request, $messageKey) {
+		import('classes.notification.NotificationManager');
+		$user = $request->getUser();
+		if ($user) {
+			(new NotificationManager())->createTrivialNotification($user->getId(), NOTIFICATION_TYPE_ERROR, array(
+				'contents' => __($messageKey),
+			));
+		}
 	}
 
 	protected function backToWorkflow($request, $submissionId) {

@@ -47,9 +47,6 @@ class EducativeGatePlugin extends GenericPlugin {
 	const SESSION_DISCUSSION = 'educativeGateDiscussion';
 	const SESSION_DISCUSSION_QUERY = 'educativeGateDiscussionQuery';
 
-	/** @var bool Set while EducativeGate itself copies a file, so the copy does not start a check. */
-	public static $copyingFile = false;
-
 	/**
 	 * @copydoc Plugin::register()
 	 */
@@ -59,9 +56,6 @@ class EducativeGatePlugin extends GenericPlugin {
 			return $success;
 		}
 		if ($this->getEnabled($mainContextId)) {
-			HookRegistry::register('submissionsubmitstep4form::execute', array($this, 'onSubmissionSubmitted'));
-			HookRegistry::register('submissionsubmitstep4form::validate', array($this, 'validateSubmit'));
-			HookRegistry::register('SubmissionFile::add', array($this, 'onSubmissionFileAdded'));
 			HookRegistry::register('Template::Workflow', array($this, 'addWorkflowTab'));
 			HookRegistry::register('TemplateManager::fetch', array($this, 'addSubmissionStagePanel'));
 			HookRegistry::register('sendreviewsform::initdata', array($this, 'prefillDeclineMessage'));
@@ -125,14 +119,45 @@ class EducativeGatePlugin extends GenericPlugin {
 	}
 
 	/**
+	 * May this user run EducativeGate on this submission? Only an editor who is
+	 * logged in and is himself assigned to the submission as an editor
+	 * (Journal Manager or Section Editor user group), in any stage. It does not
+	 * matter who made the assignment: an editor assigned by another editor
+	 * can run the check; the editor who only made the assignment cannot.
+	 *
+	 * @param Submission $submission
+	 * @param User|null $user Default: the logged-in user
+	 */
+	public function canRunCheck($submission, $user = null) {
+		if ($user === null) {
+			$user = Application::get()->getRequest()->getUser();
+		}
+		if (!$user || !$submission) {
+			return false;
+		}
+		$stageAssignmentDao = DAORegistry::getDAO('StageAssignmentDAO');
+		$userGroupDao = DAORegistry::getDAO('UserGroupDAO');
+		$contextId = (int) $submission->getData('contextId');
+		$assignments = $stageAssignmentDao->getBySubmissionAndStageId($submission->getId(), null, null, $user->getId());
+		while ($assignment = $assignments->next()) {
+			$group = $userGroupDao->getById($assignment->getUserGroupId(), $contextId);
+			if ($group && in_array((int) $group->getRoleId(), array(ROLE_ID_MANAGER, ROLE_ID_SUB_EDITOR), true)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Who handles the submission and whether a decision can still be taken.
 	 *
-	 * @return array{editorAssigned:bool, canDecide:bool}
+	 * @return array{editorAssigned:bool, canRun:bool, canDecide:bool}
 	 */
 	public function stageState($submission) {
 		$assigned = $this->editorAssigned($submission);
 		return array(
 			'editorAssigned' => $assigned,
+			'canRun' => $this->canRunCheck($submission),
 			'canDecide' => $assigned
 				&& (int) $submission->getData('status') === STATUS_QUEUED
 				&& (int) $submission->getData('stageId') === WORKFLOW_STAGE_ID_SUBMISSION,
@@ -187,85 +212,12 @@ class EducativeGatePlugin extends GenericPlugin {
 	}
 
 	// ------------------------------------------------------------------
-	// Triggers
+	// Running a check
 	// ------------------------------------------------------------------
-
-	/**
-	 * The author pressed "Finish Submission" (step 4 of the wizard).
-	 * Runs right away: OJS 3.3 has no job queue. Never blocks the submission.
-	 */
-	public function onSubmissionSubmitted($hookName, $args) {
-		$form = $args[0];
-		if (isset($form->submission) && $form->submission) {
-			try {
-				$this->runCheck($form->submission, 'submit');
-			} catch (Throwable $e) {
-				error_log('EducativeGate: check after submission failed: ' . $e->getMessage());
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Re-check when the author uploads a revised file.
-	 */
-	public function onSubmissionFileAdded($hookName, $args) {
-		$submissionFile = $args[0];
-		try {
-			$stage = (int) $submissionFile->getData('fileStage');
-			if (!in_array($stage, array(SUBMISSION_FILE_REVIEW_REVISION, SUBMISSION_FILE_SUBMISSION), true)) {
-				return false;
-			}
-			// A discussion file moved by the editor from the panel: the editor runs EducativeGate.
-			if (self::$copyingFile) {
-				return false;
-			}
-			$submission = Services::get('submission')->get((int) $submissionFile->getData('submissionId'));
-			// Files added while the author is still in the wizard are checked on submit.
-			if (!$submission || $submission->getData('submissionProgress')) {
-				return false;
-			}
-			if (!$this->getSettings($submission->getData('contextId'))['recheckOnRevision']) {
-				return false;
-			}
-			if (!$this->getReportDao()->getLatest($submission->getId())) {
-				return false;
-			}
-			$this->runCheck($submission, 'revision');
-		} catch (Throwable $e) {
-			error_log('EducativeGate: re-check after upload failed: ' . $e->getMessage());
-		}
-		return false;
-	}
-
-	/**
-	 * Optional hard gate at the last wizard step: no contributor from
-	 * another country => the author cannot finish the submission yet.
-	 */
-	public function validateSubmit($hookName, $args) {
-		$form = $args[0];
-		$submission = isset($form->submission) ? $form->submission : null;
-		if (!$submission) {
-			return false;
-		}
-		$settings = $this->getSettings($submission->getData('contextId'));
-		if (!$settings['blockWithoutForeignAuthor']) {
-			return false;
-		}
-		$home = strtoupper($settings['homeCountry']);
-		$foreign = 0;
-		$publication = $submission->getCurrentPublication();
-		foreach ((array) ($publication ? $publication->getData('authors') : array()) as $author) {
-			$country = strtoupper((string) $author->getCountry());
-			if ($country !== '' && $country !== $home) {
-				$foreign++;
-			}
-		}
-		if ($foreign < max(1, $settings['minForeignAuthors'])) {
-			$form->addError('educativeGate', __('plugins.generic.educativeGate.wizard.noForeignAuthor', array('min' => $settings['minForeignAuthors'])));
-		}
-		return false;
-	}
+	//
+	// EducativeGate never runs on its own: not on submit, not when a file is
+	// uploaded, not when an editor is assigned. A check is started only by an
+	// editor who is logged in and assigned to the submission (see canRunCheck()).
 
 	/**
 	 * Screen a submission now and store the report.
@@ -295,7 +247,7 @@ class EducativeGatePlugin extends GenericPlugin {
 		$engine = new EducativeGateEngine();
 		$report = $engine->run($manuscript, $settings);
 		$report['trigger'] = $trigger;
-		// Who ran it: the editor for manual runs, the system for automatic ones.
+		// Who ran it: the editor who started the check.
 		$user = in_array($trigger, array('manual', 'stage'), true) ? Application::get()->getRequest()->getUser() : null;
 		$report['runBy'] = $user ? $user->getFullName() : '';
 		// Before/after: what changed since the previous editorial report.
@@ -310,9 +262,6 @@ class EducativeGatePlugin extends GenericPlugin {
 			'trigger' => __('plugins.generic.educativeGate.trigger.' . $trigger),
 		));
 
-		if ($settings['autoEmail'] && $report['status'] !== CheckResult::PASS && $trigger !== 'manual') {
-			$this->sendResultEmail($submission, $report, $reportId);
-		}
 		return $report;
 	}
 
@@ -601,12 +550,7 @@ class EducativeGatePlugin extends GenericPlugin {
 		if ($genre && (!$copy->getData('genreId') || !$genreDao->getById((int) $copy->getData('genreId'), (int) $submission->getData('contextId')))) {
 			$copy->setData('genreId', (int) $genre->getId());
 		}
-		self::$copyingFile = true;
-		try {
-			$new = $service->add($copy, Application::get()->getRequest());
-		} finally {
-			self::$copyingFile = false;
-		}
+		$new = $service->add($copy, Application::get()->getRequest());
 		$this->logEvent($submission, 'plugins.generic.educativeGate.log.fileMoved', array('name' => (string) $new->getLocalizedData('name')));
 		return $new;
 	}
@@ -674,6 +618,7 @@ class EducativeGatePlugin extends GenericPlugin {
 				'educativeGateSubmissionId' => $submission->getId(),
 				'educativeGateVersion' => $this->getVersionLabel(),
 				'educativeGateEditorAssigned' => $this->editorAssigned($submission),
+				'educativeGateCanRun' => $this->canRunCheck($submission),
 				'educativeGateComparison' => $report && ($egCmp = $this->comparisonFor($report)) ? array(
 					'summary' => $this->comparisonSummary($egCmp),
 					'rows' => $this->presentComparison($egCmp),
@@ -702,9 +647,6 @@ class EducativeGatePlugin extends GenericPlugin {
 		}
 		if ($template === 'controllers/tab/authorDashboard/submission.tpl') {
 			return $this->addAuthorPanel($templateMgr, $args, $rendering);
-		}
-		if ($template === 'submission/form/step4.tpl') {
-			return $this->addSelfCheckPanel($templateMgr, $args, $rendering);
 		}
 		if ($template !== 'controllers/tab/workflow/submission.tpl') {
 			return false;
@@ -756,7 +698,6 @@ class EducativeGatePlugin extends GenericPlugin {
 				'educativeGateStageState' => json_encode(array_merge($this->stageState($submission), array(
 					'status' => $report ? $report['status'] : '',
 					'declineOn' => (bool) $this->getSettings($context->getId())['declineWithEducativeGate'],
-					'autoRun' => (bool) $this->getSettings($context->getId())['autoRunOnAssign'],
 					'stateUrl' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'state'),
 				)), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES),
 				'educativeGateStageEmailed' => $report && !empty($report['date_emailed']) ? substr((string) $report['date_emailed'], 0, 16) : '',
@@ -766,6 +707,7 @@ class EducativeGatePlugin extends GenericPlugin {
 					'by' => !empty($report['details']['runBy']) ? $report['details']['runBy'] : __('plugins.generic.educativeGate.stage.bySystem'),
 				)) : '',
 				'educativeGateStageEditorAssigned' => $this->editorAssigned($submission),
+				'educativeGateStageCanRun' => $this->canRunCheck($submission),
 				'educativeGateStageRunUrl' => json_encode($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'run'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES),
 				'educativeGateStageEmailUrl' => json_encode($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'email'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES),
 				'educativeGateStageFiles' => $this->discussionFiles($submission),
@@ -796,43 +738,6 @@ class EducativeGatePlugin extends GenericPlugin {
 				: substr($html, 0, $pos + strlen($marker)) . $panel . substr($html, $pos + strlen($marker));
 		} catch (Throwable $e) {
 			error_log('EducativeGate: could not add the submission stage panel: ' . $e->getMessage());
-			$rendering = false;
-			return false;
-		}
-		$rendering = false;
-		return true;
-	}
-
-	/**
-	 * "Check my manuscript" panel on the last step of the submission wizard:
-	 * the author sees what EducativeGate will find before pressing Finish. Advice
-	 * only: the author can still submit.
-	 */
-	protected function addSelfCheckPanel($templateMgr, array $args, &$rendering) {
-		$request = Application::get()->getRequest();
-		$context = $request->getContext();
-		$submissionId = (int) $templateMgr->getTemplateVars('submissionId');
-		if (!$context || !$submissionId || !$this->getSettings($context->getId())['authorSelfCheck']) {
-			return false;
-		}
-		$rendering = true;
-		try {
-			$html = $templateMgr->fetch($args[1], $args[2], $args[3]);
-			$templateMgr->assign(array(
-				'educativeGateSelfId' => 'educativegateSelfCheck' . $submissionId,
-				'educativeGateSelfSubmissionId' => $submissionId,
-				'educativeGateSelfUrl' => json_encode($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'selfCheck'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES),
-				'educativeGateSelfText' => json_encode(array(
-					'running' => __('plugins.generic.educativeGate.self.running'),
-					'error' => __('plugins.generic.educativeGate.stage.error'),
-					'again' => __('plugins.generic.educativeGate.self.again'),
-				), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
-			));
-			$panel = $templateMgr->fetch($this->getTemplateResource('selfCheck.tpl'));
-			$result =& $args[4];
-			$result = $panel . $html;
-		} catch (Throwable $e) {
-			error_log('EducativeGate: could not add the self-check panel: ' . $e->getMessage());
 			$rendering = false;
 			return false;
 		}
@@ -1115,26 +1020,6 @@ class EducativeGatePlugin extends GenericPlugin {
 			$text .= ' ' . __('plugins.generic.educativeGate.compare.openList', array('checks' => implode(', ', $open)));
 		}
 		return $text;
-	}
-
-	/**
-	 * The author's own check in the submission wizard (step 4). Stored apart
-	 * from editorial reports: no log entry, no e-mail, not on the recap list.
-	 *
-	 * @return array Report
-	 */
-	public function selfCheck($submission) {
-		$dao = $this->getReportDao();
-		$contextId = (int) $submission->getData('contextId');
-		$settings = $this->getSettings($contextId);
-		require_once(__DIR__ . '/classes/EducativeGateDataCollector.inc.php');
-		$collector = new EducativeGateDataCollector();
-		$manuscript = $collector->collect($submission, false);
-		$engine = new EducativeGateEngine();
-		$report = $engine->run($manuscript, $settings);
-		$report['trigger'] = EducativeGateReportDAO::SELF_CHECK;
-		$dao->insert($submission->getId(), $contextId, $report, EducativeGateReportDAO::SELF_CHECK);
-		return $report;
 	}
 
 	/**

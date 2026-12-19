@@ -236,11 +236,44 @@ class AuthorCountryCheck
     }
 
     /**
+     * Places and institution words that point to a country when an
+     * affiliation names no country (e.g. "Universiti Malaya, Kuala Lumpur").
+     * Used only after the country names and the e-mail domain.
+     */
+    public const PLACE_HINTS = [
+        'universiti' => 'MY', 'kuala lumpur' => 'MY', 'selangor' => 'MY', 'shah alam' => 'MY', 'putrajaya' => 'MY',
+        'penang' => 'MY', 'pulau pinang' => 'MY', 'johor' => 'MY', 'sabah' => 'MY', 'sarawak' => 'MY', 'perak' => 'MY',
+        'kedah' => 'MY', 'kelantan' => 'MY', 'terengganu' => 'MY', 'pahang' => 'MY', 'negeri sembilan' => 'MY',
+        'melaka' => 'MY', 'perlis' => 'MY', 'bangi' => 'MY', 'serdang' => 'MY', 'skudai' => 'MY',
+        'bangkok' => 'TH', 'chiang mai' => 'TH', 'khon kaen' => 'TH', 'songkhla' => 'TH', 'hat yai' => 'TH',
+        'pattani' => 'TH', 'phitsanulok' => 'TH', 'mahasarakham' => 'TH', 'nakhon' => 'TH', 'yala' => 'TH',
+        'manila' => 'PH', 'quezon city' => 'PH', 'cebu' => 'PH', 'davao' => 'PH', 'mindanao' => 'PH', 'luzon' => 'PH',
+        'phnom penh' => 'KH', 'siem reap' => 'KH', 'hanoi' => 'VN', 'ho chi minh' => 'VN', 'da nang' => 'VN', 'hue' => 'VN',
+        'bandar seri begawan' => 'BN', 'dili' => 'TL', 'yangon' => 'MM', 'vientiane' => 'LA',
+        'dhaka' => 'BD', 'karachi' => 'PK', 'lahore' => 'PK', 'islamabad' => 'PK', 'new delhi' => 'IN', 'mumbai' => 'IN',
+        'tokyo' => 'JP', 'osaka' => 'JP', 'kyoto' => 'JP', 'seoul' => 'KR', 'busan' => 'KR', 'beijing' => 'CN',
+        'shanghai' => 'CN', 'taipei' => 'TW', 'riyadh' => 'SA', 'jeddah' => 'SA', 'cairo' => 'EG', 'istanbul' => 'TR',
+        'ankara' => 'TR', 'tehran' => 'IR', 'baghdad' => 'IQ', 'amman' => 'JO', 'lagos' => 'NG', 'nairobi' => 'KE',
+        'sydney' => 'AU', 'melbourne' => 'AU', 'brisbane' => 'AU', 'perth' => 'AU', 'auckland' => 'NZ', 'london' => 'GB',
+    ];
+
+    /** One academic degree, written after a name ("M.Pd.", "PhD") */
+    private const DEGREE = '/^(ph\.?d|ed\.?d|m\.?(pd|ed|a|sc|si|hum|kom|ag|psi|m|t|phil|kes)|s\.?(pd|si|ag|e|h|kom|psi|hum|s|t|sos|kep)'
+        . '|b\.?(a|sc|ed)|mba|lc|dr|drs|dra|ir)\.?,?$/iu';
+
+    /** One title, written before a name ("Dr.", "Prof.", "Assoc.") */
+    private const TITLE = '/^(assoc|associate|assist|assistant|prof|professor|dr|drs|dra|hj|ir|mr|mrs|ms)\.?$/iu';
+
+    /**
      * Authors written in the manuscript's author block (the lines between the
      * title and the abstract), each with the affiliation and country found
-     * for them. Handles numbered affiliations ("Name1, Name2" + "1Faculty...,
-     * Country") and one affiliation line under each name. When names cannot
-     * be matched to affiliations, the affiliations are returned without names.
+     * for them. Reads the lines of each paragraph (Shift+Enter line breaks,
+     * text boxes, PDF lines) and the footnotes put on author names. Handles
+     * numbered affiliations ("Name1, Name2" + "1Faculty..., Country"), one
+     * affiliation line under each name, and affiliations without a country
+     * name (country from the e-mail domain, the city, or "Universiti").
+     * When names cannot be matched to affiliations, the affiliations are
+     * returned without names.
      *
      * @return list<array{name:string, affiliation:string, country:string}>
      */
@@ -250,55 +283,89 @@ class AuthorCountryCheck
         if (!$lookup) {
             return [];
         }
+        $home = 'ID';
         $people = [];
         $affs = [];
         $lastNames = [];
-        foreach ($m->paragraphs as $i => $p) {
-            if ($i > 20) {
-                break;
-            }
-            $line = trim(preg_replace('/\s+/u', ' ', (string) ($p['text'] ?? '')));
-            if (preg_match('/^(abstract|abstrak)\b/iu', $line)) {
-                break;
-            }
-            if ($i === 0 || $line === '' || mb_strlen($line) > 300) {
+        $lastAff = null;
+        foreach (self::authorBlockLines($m) as $line) {
+            if (mb_strlen($line) > 300) {
                 continue;
             }
-            $marker = '';
-            $text = $line;
-            if (preg_match('/^([0-9]{1,2}|[a-e]|\*|†)(?=\s*\p{Lu})\s*[.)]?\s*(.+)$/u', $line, $mm)) {
-                $marker = $mm[1];
-                $text = $mm[2];
+            [$marker, $text] = self::splitMarker($line);
+            // E-mail addresses: their country domain stands in for a missing country.
+            $emails = [];
+            if (preg_match_all('/[^\s@,;:()<>\[\]]+@[^\s@,;:()<>\[\]]+\.[a-z]{2,}/iu', $text, $em)) {
+                $emails = array_map(function ($e) { return rtrim($e, '.'); }, $em[0]);
             }
-            $country = self::countryIn($text, $lookup);
-            if ($country !== null && ($marker !== '' || self::looksInstitution($text))) {
-                $index = count($affs);
-                $affs[] = ['marker' => $marker, 'text' => $text, 'country' => $country];
+            $clean = $emails ? self::withoutEmails($text) : $text;
+            if ($emails && $clean === '') {
+                // An e-mail line: completes the affiliation with the same marker, or the last one.
+                foreach ($emails as $e) {
+                    $code = self::emailCountry(strtolower($e));
+                    $target = $marker !== '' ? self::affByMarker($affs, $marker) : $lastAff;
+                    if ($target !== null && $affs[$target]['country'] === null && $code !== null) {
+                        $affs[$target]['country'] = $code;
+                    }
+                    if ($marker === '' && count($lastNames) === 1 && $people[$lastNames[0]]['email'] === '') {
+                        $people[$lastNames[0]]['email'] = strtolower($e);
+                    }
+                }
+                continue;
+            }
+            $country = self::countryIn($clean, $lookup);
+            $institution = self::looksInstitution($clean);
+            if ($institution || ($country !== null && $marker !== '')) {
+                $lastAff = count($affs);
+                if ($country === null) {
+                    foreach ($emails as $e) {
+                        $country = $country ?? self::emailCountry(strtolower($e));
+                    }
+                }
+                $affs[] = ['marker' => $marker, 'text' => $clean, 'country' => $country];
                 if ($marker === '') {
                     foreach ($lastNames as $k) {
                         if (!$people[$k]['markers'] && $people[$k]['aff'] === null) {
-                            $people[$k]['aff'] = $index;
+                            $people[$k]['aff'] = $lastAff;
                         }
                     }
                 }
                 continue;
             }
-            if (strpos($line, '@') !== false || $country !== null || self::looksInstitution($line) || strpos($line, ':') !== false) {
+            if ($country !== null) {
+                // "Kuala Lumpur, Malaysia" on its own line: the address of the affiliation above.
+                if ($lastAff !== null && $affs[$lastAff]['country'] === null) {
+                    $affs[$lastAff]['country'] = $country;
+                    $affs[$lastAff]['text'] .= ', ' . $clean;
+                }
                 continue;
             }
-            $names = self::parseNames($line);
+            if (strpos($clean, ':') !== false) {
+                continue;
+            }
+            $names = self::parseNames(self::withoutOrcid($clean));
             if (!$names) {
                 continue;
             }
             $lastNames = [];
+            $lastAff = null;
             foreach ($names as $n) {
                 $lastNames[] = count($people);
-                $people[] = ['name' => $n['name'], 'markers' => $n['markers'], 'aff' => null];
+                $people[] = ['name' => $n['name'], 'markers' => $n['markers'], 'aff' => null, 'email' => ''];
+            }
+            if (count($names) === 1 && $emails) {
+                $people[$lastNames[0]]['email'] = strtolower($emails[0]);
             }
         }
-        if (!$affs) {
-            return [];
+
+        // Affiliations still without a country: place names, then the journal's own country.
+        foreach ($affs as $i => $a) {
+            if ($a['country'] === null) {
+                $affs[$i]['country'] = self::placeCountry($a['text'], $m->countryNames)
+                    ?? (self::looksHome($a['text'], $home) ? $home : null);
+            }
         }
+
         $out = [];
         foreach ($people as $person) {
             $aff = null;
@@ -315,21 +382,157 @@ class AuthorCountryCheck
                     $aff = $affs[0];
                 }
             }
-            if ($aff) {
-                $out[] = ['name' => $person['name'], 'affiliation' => self::stripEmail($aff['text']), 'country' => $aff['country']];
+            $country = $aff ? $aff['country'] : null;
+            $emailCountry = $person['email'] !== '' ? self::emailCountry($person['email']) : null;
+            if ($country === null && $emailCountry !== null) {
+                $country = $emailCountry;
             }
+            if ($country === null) {
+                continue;
+            }
+            $affiliation = $aff ? self::stripEmail($aff['text']) : substr($person['email'], strpos($person['email'], '@') + 1);
+            $out[] = ['name' => $person['name'], 'affiliation' => $affiliation, 'country' => $country];
         }
         if (!$out) {
             // Names could not be matched: report the affiliations alone.
             foreach ($affs as $a) {
-                $out[] = ['name' => '', 'affiliation' => self::stripEmail($a['text']), 'country' => $a['country']];
+                if ($a['country'] !== null) {
+                    $out[] = ['name' => '', 'affiliation' => self::stripEmail($a['text']), 'country' => $a['country']];
+                }
             }
         }
         return $out;
     }
 
     /**
+     * Lines of the author block: after the title, up to the abstract (or the
+     * keywords), at most 60 lines. Superscript digits become plain digits; a
+     * footnote on a name becomes a marker "§ID" and its text is added as a
+     * line "§ID text" right after, like a numbered affiliation.
+     *
+     * @return list<string>
+     */
+    public static function authorBlockLines(Manuscript $m): array
+    {
+        $out = [];
+        $title = true;
+        foreach ($m->paragraphs as $p) {
+            $lines = isset($p['lines']) && is_array($p['lines']) ? $p['lines'] : [(string) ($p['text'] ?? '')];
+            foreach ($lines as $line) {
+                $line = self::normalizeLine((string) $line);
+                if (trim(preg_replace('/\{(fn|en):[^}]*\}/', '', $line)) === '') {
+                    continue;
+                }
+                if (preg_match('/^(abstract|abstrak|keywords?|key\s+words|kata\s+kunci)\b/iu', $line)) {
+                    return $out;
+                }
+                if ($title) {
+                    $title = false;
+                    continue;
+                }
+                if (count($out) >= 60) {
+                    return $out;
+                }
+                $notes = [];
+                if (preg_match_all('/\{(fn|en):([^}]*)\}/', $line, $refs, PREG_SET_ORDER)) {
+                    foreach ($refs as $ref) {
+                        $mark = ($ref[1] === 'en' ? '§§' : '§') . preg_replace('/\D/', '', $ref[2]);
+                        $line = str_replace($ref[0], $mark, $line);
+                        $key = $ref[1] . ':' . $ref[2];
+                        if (isset($m->footnotes[$key])) {
+                            $notes[] = $mark . ' ' . self::normalizeLine($m->footnotes[$key]);
+                        }
+                    }
+                }
+                $out[] = trim($line);
+                foreach ($notes as $n) {
+                    $out[] = $n;
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** Superscript digits and odd asterisks as plain characters; one space between words. */
+    protected static function normalizeLine(string $line): string
+    {
+        $line = strtr($line, [
+            '⁰' => '0', '¹' => '1', '²' => '2', '³' => '3', '⁴' => '4', '⁵' => '5', '⁶' => '6', '⁷' => '7',
+            '⁸' => '8', '⁹' => '9', '∗' => '*', '＊' => '*', "\u{00A0}" => ' ',
+        ]);
+        return trim(preg_replace('/\s+/u', ' ', $line));
+    }
+
+    /**
+     * Marker in front of an affiliation ("1Faculty", "a) School", "§3 University").
+     *
+     * @return array{0:string, 1:string} [marker, text]
+     */
+    protected static function splitMarker(string $line): array
+    {
+        if (preg_match('/^(§§?[0-9]+)\s*(.+)$/u', $line, $mm)) {
+            return [$mm[1], trim($mm[2])];
+        }
+        if (preg_match('/^([0-9]{1,2}|[a-e]|\*|†)(?=\s*\p{Lu})\s*[.)]?\s*(.+)$/u', $line, $mm)) {
+            return [$mm[1], trim($mm[2])];
+        }
+        return ['', $line];
+    }
+
+    protected static function affByMarker(array $affs, string $marker): ?int
+    {
+        foreach ($affs as $i => $a) {
+            if ($a['marker'] === $marker) {
+                return $i;
+            }
+        }
+        return null;
+    }
+
+    /** The line without e-mail addresses and their labels ("Email:", "Corresponding author:"). */
+    protected static function withoutEmails(string $text): string
+    {
+        $t = preg_replace('/[^\s@,;:()<>\[\]]+@[^\s@,;:()<>\[\]]+\.[a-z]{2,}\.?/iu', '', $text);
+        $t = preg_replace('/\b(e-?mail|email|corresponding(\s+authors?)?|correspondence|correspondent|contact|korespondensi|penulis\s+korespondensi|surel)\s*:?/iu', '', $t);
+        $t = preg_replace('/\(\s*\)|\[\s*\]|<\s*>/u', '', $t);
+        return trim(preg_replace('/\s+/u', ' ', $t), " \t,;:-–|");
+    }
+
+    protected static function withoutOrcid(string $text): string
+    {
+        $t = preg_replace('#(https?://)?(www\.)?orcid\.org/\S+|\b\d{4}-\d{4}-\d{4}-\d{3}[\dX]\b|\borcid\b:?#iu', '', $text);
+        return trim(preg_replace('/\s+/u', ' ', $t), " \t,;:-–|()");
+    }
+
+    /** Country from a place or institution word in an affiliation that names no country. */
+    protected static function placeCountry(string $text, array $countryNames): ?string
+    {
+        $lower = mb_strtolower($text);
+        foreach (self::PLACE_HINTS as $place => $code) {
+            if (isset($countryNames[$code]) && preg_match('/(?<![\p{L}])' . preg_quote($place, '/') . '(?![\p{L}])/u', $lower)) {
+                return $code;
+            }
+        }
+        return null;
+    }
+
+    protected static function looksHome(string $text, string $home): bool
+    {
+        if ($home !== 'ID') {
+            return false;
+        }
+        $lower = mb_strtolower($text);
+        foreach (self::INDONESIA_HINTS as $hint) {
+            if (preg_match('/(?<![\p{L}])' . preg_quote($hint, '/') . '(?![\p{L}])/u', $lower)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Names in one line of the author block, e.g. "Moh Fauziddin1, Nurmalina1*, A. Smith2".
+     * Titles before a name and degrees after it are left out.
      *
      * @return list<array{name:string, markers:list<string>}>
      */
@@ -337,16 +540,33 @@ class AuthorCountryCheck
     {
         $out = [];
         $line = preg_replace('/\s+(and|dan|&)\s+/iu', ', ', $line);
-        foreach (preg_split('/\s*[,;]\s*(?=\p{Lu})/u', $line) as $piece) {
+        foreach (preg_split('/\s*[,;]\s*(?=[\p{Lu}§])/u', $line) as $piece) {
             $piece = trim($piece);
-            if (!preg_match('/^(.*?\p{L}\.?)\s*([0-9,*†\s]*)$/u', $piece, $mm)) {
+            if ($piece === '') {
+                continue;
+            }
+            if (!preg_match('/^(.*?\p{L}\.?)\s*([0-9,*†§\s]*)$/u', $piece, $mm)) {
                 return [];
             }
-            $name = trim($mm[1]);
             $markers = array_values(array_filter(preg_split('/[\s,]+/', str_replace(['*', '†'], '', $mm[2])), 'strlen'));
-            $words = preg_split('/\s+/u', $name);
+            $words = preg_split('/\s+/u', trim($mm[1]));
+            // Titles before the name ("Dr.", "Prof.") and degrees after it ("M.Pd.") are not part of it.
+            while (count($words) > 1 && preg_match(self::TITLE, $words[0])) {
+                array_shift($words);
+            }
+            while ($words && preg_match(self::DEGREE, end($words)) && (strpos(end($words), '.') !== false || preg_match('/^(phd|edd|mba|msc|lc)$/i', end($words)))) {
+                array_pop($words);
+            }
+            if (!$words) {
+                // A piece that is only a degree ("Ahmad, M.Pd.1"): its markers belong to the name before it.
+                if ($out && $markers) {
+                    $out[count($out) - 1]['markers'] = array_values(array_unique(array_merge($out[count($out) - 1]['markers'], $markers)));
+                }
+                continue;
+            }
+            $name = implode(' ', $words);
             // A name: 1-6 words, each starting with a capital letter.
-            if (count($words) > 6 || !preg_match('/^\p{Lu}/u', $name)) {
+            if ($name === '' || count($words) > 6 || !preg_match('/^\p{Lu}/u', $name)) {
                 return [];
             }
             foreach ($words as $w) {
@@ -389,7 +609,7 @@ class AuthorCountryCheck
     protected static function countryIn(string $text, array $lookup): ?string
     {
         $parts = array_map('trim', explode(',', mb_strtolower($text)));
-        $last = rtrim(end($parts), " .;");
+        $last = trim(preg_replace('/\s*\d[\d\s-]*$/u', '', rtrim(end($parts), " .;)]")), " .;)(");
         if (isset($lookup[$last])) {
             return $lookup[$last];
         }

@@ -27,7 +27,8 @@ class DocxParser
      * Parse a .docx file.
      *
      * @return array{
-     *   paragraphs: list<array{text:string, manualText:string, style:string}>,
+     *   paragraphs: list<array{text:string, manualText:string, style:string, lines:list<string>}>,
+     *   footnotes: array<string,string>,
      *   citations: list<array{manager:string, source:string}>,
      *   bibliographies: list<string>,
      *   otherFields: int,
@@ -44,12 +45,17 @@ class DocxParser
         }
         $document = $zip->getFromName('word/document.xml');
         $core = $zip->getFromName('docProps/core.xml');
+        $footnotes = $zip->getFromName('word/footnotes.xml');
+        $endnotes = $zip->getFromName('word/endnotes.xml');
         $zip->close();
         if ($document === false) {
             throw new \RuntimeException('word/document.xml not found');
         }
         $result = self::parseDocumentXml($document);
         $result['properties'] = $core !== false ? self::parseCoreProperties($core) : [];
+        // Affiliations are sometimes written as footnotes or endnotes on the author names.
+        $result['footnotes'] = ($footnotes !== false ? self::parseNotesXml($footnotes, 'fn') : [])
+            + ($endnotes !== false ? self::parseNotesXml($endnotes, 'en') : []);
         return $result;
     }
 
@@ -73,21 +79,45 @@ class DocxParser
         $inInstr = false;
         $inText = false;
         $inSdtPr = 0;
+        $inFallback = 0;        // mc:Fallback repeats a text box (VML copy): read it once
 
         while ($reader->read()) {
+            if ($inFallback) {
+                if ($reader->name === 'mc:Fallback') {
+                    if ($reader->nodeType === XMLReader::ELEMENT && !$reader->isEmptyElement) {
+                        $inFallback++;
+                    } elseif ($reader->nodeType === XMLReader::END_ELEMENT) {
+                        $inFallback--;
+                    }
+                }
+                continue;
+            }
             $name = $reader->name;
             if ($reader->nodeType === XMLReader::ELEMENT) {
                 $empty = $reader->isEmptyElement;
                 switch ($name) {
+                    case 'mc:Fallback':
+                        if (!$empty) {
+                            $inFallback = 1;
+                        }
+                        break;
                     case 'w:p':
                         if ($paraDepth === 0) {
-                            $para = ['text' => '', 'manualText' => '', 'style' => ''];
+                            // raw: the text with line breaks kept ("\n" for w:br and for
+                            // each paragraph of a text box) and note references as {fn:ID}.
+                            $para = ['text' => '', 'manualText' => '', 'style' => '', 'raw' => ''];
                         }
                         if (!$empty) {
                             $paraDepth++;
                         } elseif ($paraDepth === 0) {
-                            $paragraphs[] = $para;
+                            $paragraphs[] = self::finishParagraph($para);
                             $para = null;
+                        }
+                        break;
+                    case 'w:footnoteReference':
+                    case 'w:endnoteReference':
+                        if ($para !== null && !$inSdtPr) {
+                            $para['raw'] .= '{' . ($name === 'w:footnoteReference' ? 'fn' : 'en') . ':' . $reader->getAttribute('w:id') . '}';
                         }
                         break;
                     case 'w:pStyle':
@@ -147,6 +177,7 @@ class DocxParser
                         if ($para !== null && !$inSdtPr) {
                             $para['text'] .= ' ';
                             $para['manualText'] .= ' ';
+                            $para['raw'] .= $name === 'w:tab' ? ' ' : "\n";
                         }
                         break;
                 }
@@ -156,13 +187,12 @@ class DocxParser
                         if ($paraDepth > 0) {
                             $paraDepth--;
                             if ($paraDepth === 0 && $para !== null) {
-                                $para['text'] = self::normalizeSpace($para['text']);
-                                $para['manualText'] = self::normalizeSpace($para['manualText']);
-                                $paragraphs[] = $para;
+                                $paragraphs[] = self::finishParagraph($para);
                                 $para = null;
                             } elseif ($para !== null) {
                                 $para['text'] .= ' ';
                                 $para['manualText'] .= ' ';
+                                $para['raw'] .= "\n";
                             }
                         }
                         break;
@@ -193,6 +223,7 @@ class DocxParser
                     $fields[count($fields) - 1]['instr'] .= $reader->value;
                 } elseif ($inText && $para !== null && !$inSdtPr) {
                     $para['text'] .= $reader->value;
+                    $para['raw'] .= $reader->value;
                     if (!self::insideCitation($fields, $sdts)) {
                         $para['manualText'] .= $reader->value;
                     }
@@ -207,6 +238,70 @@ class DocxParser
             'bibliographies' => $bibliographies,
             'otherFields' => $otherFields,
         ];
+    }
+
+    /**
+     * Close a paragraph: normalized text plus its lines (manual line breaks,
+     * text-box paragraphs), used to read the author block.
+     */
+    private static function finishParagraph(array $para): array
+    {
+        $lines = [];
+        foreach (explode("\n", $para['raw']) as $line) {
+            $line = self::normalizeSpace($line);
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+        return [
+            'text' => self::normalizeSpace($para['text']),
+            'manualText' => self::normalizeSpace($para['manualText']),
+            'style' => $para['style'],
+            'lines' => $lines,
+        ];
+    }
+
+    /**
+     * Text of each footnote (or endnote) in word/footnotes.xml (endnotes.xml),
+     * keyed "fn:ID" ("en:ID"). Separator notes (no text) are left out.
+     *
+     * @return array<string,string>
+     */
+    public static function parseNotesXml(string $xml, string $prefix = 'fn'): array
+    {
+        $tag = $prefix === 'en' ? 'w:endnote' : 'w:footnote';
+        $reader = new XMLReader();
+        $reader->XML($xml, null, LIBXML_NONET | LIBXML_COMPACT | LIBXML_PARSEHUGE);
+        $notes = [];
+        $id = null;
+        $text = '';
+        $inText = false;
+        while ($reader->read()) {
+            if ($reader->nodeType === XMLReader::ELEMENT) {
+                if ($reader->name === $tag) {
+                    $id = (string) $reader->getAttribute('w:id');
+                    $text = '';
+                } elseif ($reader->name === 'w:t') {
+                    $inText = !$reader->isEmptyElement;
+                } elseif ($id !== null && in_array($reader->name, ['w:tab', 'w:br', 'w:p'], true)) {
+                    $text .= ' ';
+                }
+            } elseif ($reader->nodeType === XMLReader::END_ELEMENT) {
+                if ($reader->name === $tag && $id !== null) {
+                    $t = self::normalizeSpace($text);
+                    if ($t !== '') {
+                        $notes[$prefix . ':' . $id] = $t;
+                    }
+                    $id = null;
+                } elseif ($reader->name === 'w:t') {
+                    $inText = false;
+                }
+            } elseif ($inText && $id !== null && ($reader->nodeType === XMLReader::TEXT || $reader->nodeType === XMLReader::SIGNIFICANT_WHITESPACE)) {
+                $text .= $reader->value;
+            }
+        }
+        $reader->close();
+        return $notes;
     }
 
     /**

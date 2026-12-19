@@ -568,14 +568,15 @@ msgstr "the system (on submission)"
 msgid "plugins.generic.educativeGate.stage.assignFirst"
 msgstr "Assign an editor to the Submission stage first (Participants → Assign). Then you can run EducativeGate, e-mail the author and decline, so it is clear who handles this submission."
 
+msgid "plugins.generic.educativeGate.stage.notYourSubmission"
+msgstr "Only an editor assigned to this submission (Participants) can run EducativeGate. Assign yourself, or ask the assigned editor to run it."
+
 msgid "plugins.generic.educativeGate.stage.review.button"
 msgstr "Send to Review"
 
 msgid "plugins.generic.educativeGate.stage.review.hint"
 msgstr "The submission passed EducativeGate. Opens OJS's Send to Review, where you choose the files for reviewers and notify the author."
 
-msgid "plugins.generic.educativeGate.stage.autorun"
-msgstr "An editor was assigned: EducativeGate is running automatically."
 
 msgid "plugins.generic.educativeGate.settings.autoRunOnAssign"
 msgstr "Run EducativeGate automatically when an editor is assigned in the Submission stage"

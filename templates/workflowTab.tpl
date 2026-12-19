@@ -17,12 +17,14 @@
 			<div class="header">
 				<h4>{translate key="plugins.generic.educativeGate.report.title"}{if $educativeGateVersion}<span class="educativegate-version">v{$educativeGateVersion|escape}</span>{/if}</h4>
 				<ul class="actions">
+					{if $educativeGateCanRun}
 					<li>
 						<form method="post" action="{url router=$smarty.const.ROUTE_PAGE page="educativegate" op="recheck" submissionId=$educativeGateSubmissionId}">
 							{csrf}
 							<button type="submit" class="pkp_button">{translate key="plugins.generic.educativeGate.action.recheck"}</button>
 						</form>
 					</li>
+					{/if}
 					{if $educativeGateReport && $educativeGateReport.status != 'pass'}
 						{if $educativeGateReport.status == 'revise'}
 							{capture assign="egConfirm"}{translate key="plugins.generic.educativeGate.action.sendEmail.confirm"}{/capture}
@@ -47,6 +49,8 @@
 				<p class="educativegate-muted">{translate key="plugins.generic.educativeGate.report.recommendationOnly"}</p>
 				{if !$educativeGateEditorAssigned}
 					<p class="educativegate-note">{translate key="plugins.generic.educativeGate.stage.assignFirst"}</p>
+				{elseif !$educativeGateCanRun}
+					<p class="educativegate-note">{translate key="plugins.generic.educativeGate.stage.notYourSubmission"}</p>
 				{/if}
 				{if !$educativeGateReport}
 					<p>{translate key="plugins.generic.educativeGate.report.none"}</p>

@@ -23,7 +23,6 @@ class EducativeGateSettings
         'minForeignAuthors' => ['int', 1],
         'checkEmailDomain' => ['bool', true],
         'requireOrcid' => ['bool', false],
-        'blockWithoutForeignAuthor' => ['bool', false],
         // Check 3: reference manager
         'refPassThreshold' => ['int', 80],
         'acceptMendeley' => ['bool', true],
@@ -53,11 +52,7 @@ class EducativeGateSettings
         'checkAnonymity' => ['bool', true],
         'checkDuplicate' => ['bool', true],
         // Workflow
-        'autoEmail' => ['bool', false],
         'declineWithEducativeGate' => ['bool', true],
-        'autoRunOnAssign' => ['bool', true],
-        'authorSelfCheck' => ['bool', true],
-        'recheckOnRevision' => ['bool', true],
         'emailReviseSubject' => ['string', ''],
         'emailReviseBody' => ['string', ''],
         'emailFailSubject' => ['string', ''],

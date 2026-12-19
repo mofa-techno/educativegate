@@ -1,6 +1,6 @@
 # EducativeGate — plugin penyaring naskah untuk Jurnal Educative (OJS 3.3)
 
-EducativeGate adalah *generic plugin* OJS yang menyaring setiap naskah baru secara otomatis sebelum editor membacanya. Ada tiga syarat wajib:
+EducativeGate adalah *generic plugin* OJS untuk menyaring naskah baru sebelum dibaca lebih lanjut. Pemeriksaan **tidak berjalan otomatis**: hanya editor yang ditugaskan pada naskah yang menjalankannya. Ada tiga syarat wajib:
 
 1. **Bahasa Inggris**: judul, abstrak, kata kunci, dan isi naskah ditulis dalam bahasa Inggris.
 2. **Kolaborasi penulis luar negeri**: minimal satu penulis berasal dari negara selain Indonesia, dengan data yang konsisten.
@@ -32,8 +32,11 @@ Jika langkah `installPluginVersion.php` terlewat, tabel `educativegate_reports` 
 ## Cara kerja
 
 ```
-Penulis menekan "Finish Submission"
-        │  (hook submissionsubmitstep4form::execute, langsung dijalankan)
+Penulis menekan "Finish Submission"  →  tidak ada pemeriksaan
+        ▼
+Editor ditugaskan ke naskah (Participants → Assign)
+        ▼
+Editor yang ditugaskan login, lalu menekan "Mulai EducativeGate"
         ▼
 EducativeGate: bahasa · penulis asing · sitasi (+ pemeriksaan opsional)
         ▼
@@ -41,8 +44,15 @@ Laporan disimpan → tab "EducativeGate · <status>" di halaman workflow
         ▼
 Editor memilih: Periksa Ulang · Kirim Email Revisi · Minta Revisi lewat Diskusi · Tolak · Abaikan & Lanjutkan
         ▼
-Penulis mengunggah revisi → diperiksa ulang otomatis
+Penulis mengirim revisi → editor yang ditugaskan menjalankan ulang EducativeGate
 ```
+
+### Siapa yang bisa menjalankan pemeriksaan
+
+- Hanya pengguna yang **login** dan **ditugaskan pada naskah itu sebagai editor** (grup *Journal Manager* atau *Section Editor* di Participants), di tahap mana pun.
+- Siapa yang menugaskan tidak berpengaruh. Bila editor A menugaskan editor B, B bisa menjalankan pemeriksaan. A hanya bisa bila ia juga tercantum sebagai peserta naskah itu.
+- Editor lain, Journal Manager yang tidak ditugaskan, asisten, dan penulis bisa melihat hasil (sesuai hak aksesnya), tetapi tombol **Mulai/Periksa Ulang** tidak aktif dan muncul pesan untuk menugaskan diri lebih dulu.
+- Tidak ada pemicu otomatis: tidak saat submit, tidak saat file revisi diunggah, tidak saat editor ditugaskan, dan tidak ada email otomatis ke penulis.
 
 ### 1. Bahasa Inggris (`classes/checks/LanguageCheck.php`)
 
@@ -56,7 +66,14 @@ Penulis mengunggah revisi → diperiksa ulang otomatis
 - Pemeriksaan silang dilakukan pada teks afiliasi (nama kampus atau kota di Indonesia) dan domain email (misalnya `.ac.id` dibandingkan dengan `.edu.my`).
 - Tanda bahaya: negara diisi "Malaysia" tetapi afiliasinya kampus Indonesia, atau semua email berakhiran `.id`.
 - ORCID divalidasi dengan checksum. ORCID bisa dijadikan wajib untuk penulis asing.
-- Blok penulis di file naskah (baris antara judul dan *Abstract*) juga dibaca: nama, afiliasi bernomor (`Nama1, Nama2` + `1Fakultas..., Negara`) atau satu afiliasi di bawah setiap nama, dan negara di akhir afiliasi (termasuk sebutan umum seperti *USA*, *UK*, *Vietnam*, *South Korea*). Penulis asing yang tertulis di naskah tetapi belum ada di data kontributor disebut namanya di laporan, email, dan pesan diskusi.
+- Blok penulis di file naskah (baris antara judul dan *Abstract*/*Keywords*, maksimal 60 baris) juga dibaca:
+  - nama dengan afiliasi bernomor (`Nama1, Nama2` + `1Fakultas..., Negara`, termasuk angka superskrip `¹²³`), atau satu afiliasi di bawah setiap nama, atau nama dan afiliasi dalam tabel;
+  - baris yang dipisah dengan **Shift+Enter** di satu paragraf, blok penulis di dalam **text box**, dan afiliasi yang ditulis sebagai **footnote** pada nama penulis;
+  - gelar di depan atau di belakang nama (*Dr.*, *Prof.*, *M.Pd.*, *Ph.D.*) diabaikan;
+  - negara diambil dari nama negara di afiliasi (termasuk sebutan umum seperti *USA*, *UK*, *Vietnam*, *South Korea*). Bila afiliasi tidak menyebut negara, dipakai domain email (`.edu.my`, `.ac.th`, `.edu.vn`), lalu nama kota atau kata khas (*Kuala Lumpur*, *Universiti*, *Bangkok*, *Hanoi*, dan sebagainya);
+  - untuk naskah PDF, baris-baris hasil `pdftotext` dibaca dengan cara yang sama.
+- Penulis asing yang tertulis di naskah tetapi belum ada di data kontributor disebut namanya di laporan, email, dan pesan diskusi.
+- Format file dikenali dari nama file, ekstensi file yang tersimpan, dan tipe MIME, jadi file yang diberi nama tanpa `.docx` tetap terbaca.
 - Hasil: Lolos jika ada penulis asing dengan data konsisten di metadata; Perlu Revisi jika datanya meragukan, atau jika co-author asing hanya tertulis di file naskah (metadata perlu dilengkapi); Tidak Memenuhi Syarat jika semua penulis, di metadata maupun di naskah, berasal dari Indonesia.
 
 ### 3. Aplikasi manajemen referensi (`classes/checks/ReferenceManagerCheck.php`, `classes/docx/DocxParser.php`)
@@ -106,7 +123,7 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 
 **Editor**
 
-- Tab **EducativeGate · <status>** di halaman workflow naskah. Isinya: status dan skor setiap pemeriksaan, bukti temuan (kalimat yang bukan bahasa Inggris, data penulis yang meragukan, contoh sitasi manual), riwayat pemeriksaan, serta tombol **Periksa Ulang**, **Kirim Email Revisi**, dan **Abaikan & Lanjutkan**.
+- Tab **EducativeGate · <status>** di halaman workflow naskah. Isinya: status dan skor setiap pemeriksaan, bukti temuan (kalimat yang bukan bahasa Inggris, data penulis yang meragukan, contoh sitasi manual), riwayat pemeriksaan, serta tombol **Periksa Ulang** (hanya untuk editor yang ditugaskan), **Kirim Email Revisi**, dan **Abaikan & Lanjutkan**.
 - Panel EducativeGate di tahap **Submission** menawarkan tindakan sesuai hasil: *Lolos* → **Lanjutkan ke Review**; *Perlu Revisi* → **Email ke penulis** atau **Minta revisi lewat diskusi**; *Tidak Memenuhi Syarat* → **Tolak naskah dengan pesan EducativeGate** atau **Minta revisi lewat diskusi**.
 - **Minta revisi lewat diskusi** membuka *Add discussion* bawaan OJS (Pre-Review Discussions) dengan subjek dan alasan EducativeGate sudah tertulis, dan penulis sudah dicentang sebagai peserta. Editor tidak perlu menulis ulang koreksinya; pesan tetap bisa diedit sebelum dikirim. Setelah diskusi dikirim, hasil EducativeGate tampil di dasbor penulis dan tercatat di Activity Log. Penulis membalas dengan melampirkan file perbaikan.
 - **File revisi dari diskusi**: file naskah (`.docx`, `.pdf`, dll.) yang dilampirkan di Pre-Review Discussions tampil di panel EducativeGate dengan tombol **Pindahkan ke Submission Files**. Salinannya masuk ke *Submission Files* sebagai *Article Text* (lampiran di diskusi tetap ada) dan tercatat di Activity Log. EducativeGate tidak berjalan sendiri: editor menekan **Jalankan Ulang EducativeGate** bila sudah siap, dan EducativeGate membaca file terbaru itu.
@@ -116,7 +133,6 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 **Penulis**
 
 - Tiga syarat EducativeGate bisa ditambahkan ke *Submission Checklist* lengkap dengan tautan panduan Zotero dan Mendeley Cite.
-- Opsi *Peringatan dini*: proses submit dihentikan di langkah Review jika tidak ada kontributor dari negara lain. Bawaannya nonaktif.
 - Email hasil memuat alasan yang spesifik dan langkah perbaikan. Template email bisa diedit di pengaturan, dengan variabel `{$authorName}`, `{$submissionTitle}`, `{$submissionId}`, `{$journalName}`, `{$journalUrl}`, `{$reasons}`, dan `{$editorialContactSignature}`.
 
 ## Pengaturan
@@ -132,23 +148,23 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 | Aplikasi referensi yang diterima | Mendeley, Zotero, EndNote, Word References |
 | Wajibkan naskah .docx | Ya |
 | Mode keputusan | Rekomendasi saja |
-| Kirim email otomatis ke penulis | Nonaktif (editor meninjau dulu) |
-| Periksa ulang otomatis saat revisi diunggah | Ya |
+
+Opsi pemicu otomatis dari versi sebelumnya (periksa saat submit, periksa ulang saat revisi diunggah, jalankan saat editor ditugaskan, email otomatis, cek mandiri penulis, peringatan dini di wizard) sudah dihapus.
 
 ## Struktur kode
 
 ```
-index.php, EducativeGatePlugin.inc.php   hook OJS 3.3, pemicu submit/revisi, tab workflow, pengaturan
+index.php, EducativeGatePlugin.inc.php   hook OJS 3.3, hak menjalankan (canRunCheck), tab workflow, pengaturan
 EducativeGateSettingsForm.inc.php        formulir pengaturan Journal Manager
 EducativeGateHandler.inc.php             /educativegate: rekap dan aksi tombol (POST + CSRF)
 classes/*.inc.php                  bagian yang memakai OJS: data naskah, tabel, email, migrasi
 classes/EducativeGateEngine.php          menjalankan semua pemeriksaan → laporan (tanpa OJS)
 classes/EducativeGateSettings.php        nama, tipe, dan nilai bawaan pengaturan
 classes/checks/                    LanguageCheck, AuthorCountryCheck, ReferenceManagerCheck, OptionalChecks
-classes/docx/DocxParser.php        pembaca .docx (field code, content control, properti file)
+classes/docx/DocxParser.php        pembaca .docx (field code, content control, baris, text box, footnote, properti file)
 templates/                         tab laporan, halaman rekap, formulir pengaturan
 locale/en_US, locale/id_ID         teks antarmuka dua bahasa
-tests/                             uji unit + uji integrasi OJS 3.3
+tests/                             uji pembacaan blok penulis dari file naskah
 ```
 
 ## Pengujian
@@ -157,22 +173,14 @@ tests/                             uji unit + uji integrasi OJS 3.3
 php tests/run.php
 ```
 
-Uji unit memeriksa logika pemeriksaan dengan file `.docx` tiruan (field Mendeley, Zotero, EndNote, Word, Mendeley Cite).
-
-Setiap push dan pull request juga menjalankan **uji integrasi pada OJS 3.3.0-24 sungguhan** (PHP 7.4 dan 8.1, MariaDB) di GitHub Actions. Uji ini memasang OJS, mengaktifkan EducativeGate, lalu memeriksa:
-- daftar plugin, formulir pengaturan, dan penyimpanan pengaturan (termasuk Submission Checklist);
-- pembuatan naskah dengan file `.docx`, pemeriksaan EducativeGate, laporan tersimpan, dan Activity Log;
-- tab EducativeGate di workflow, tombol Periksa Ulang dan Abaikan, halaman rekap, dan penolakan akses tanpa login;
-- tidak ada error PHP.
-
-Deploy ke server hanya berjalan bila semua uji lolos.
+Uji ini membaca contoh naskah di `tests/fixtures/` (blok penulis dengan Shift+Enter, text box, footnote, banyak baris kosong, gelar, afiliasi tanpa negara, tabel, dan teks PDF) dan memastikan penulis asing di file terbaca beserta negaranya. Butuh PHP dengan ekstensi `zip`, `xmlreader`, dan `mbstring`.
 
 ## Batasan versi ini
 
 - Badge status belum muncul langsung di daftar *Submissions* OJS (komponen Vue tanpa hook). Status tampil di label tab workflow dan di halaman Rekap EducativeGate.
-- OJS 3.3 tidak punya antrean job, jadi pemeriksaan dijalankan langsung saat penulis menekan *Finish Submission* (biasanya kurang dari satu detik untuk naskah .docx). Kegagalan EducativeGate tidak pernah menggagalkan submit.
+- Naskah `.doc` (format Word lama), `.odt`, dan `.rtf` belum dibaca isinya; minta penulis mengirim `.docx`. Naskah PDF hanya terbaca bila server punya `pdftotext`.
+- Afiliasi yang tidak menyebut negara, tidak punya email berdomain negara, dan tidak memuat kota yang dikenali tidak bisa ditentukan negaranya.
 - Mode **Otomatis** (menolak naskah langsung) dan pemeriksaan kemiripan (iThenticate/Turnitin) belum dibuat.
-- Peringatan dini (opsional, nonaktif bawaan) menahan submit di langkah terakhir bila tidak ada penulis dari negara lain.
 
 ## Uji coba sebelum dipakai
 

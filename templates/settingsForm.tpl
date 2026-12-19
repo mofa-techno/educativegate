@@ -30,7 +30,6 @@
 		{fbvFormSection list=true}
 			{fbvElement type="checkbox" id="checkEmailDomain" value="1" checked=$checkEmailDomain label="plugins.generic.educativeGate.settings.checkEmailDomain"}
 			{fbvElement type="checkbox" id="requireOrcid" value="1" checked=$requireOrcid label="plugins.generic.educativeGate.settings.requireOrcid"}
-			{fbvElement type="checkbox" id="blockWithoutForeignAuthor" value="1" checked=$blockWithoutForeignAuthor label="plugins.generic.educativeGate.settings.blockWithoutForeignAuthor"}
 		{/fbvFormSection}
 	{/fbvFormArea}
 
@@ -101,11 +100,7 @@
 	{fbvFormArea id="educativeGateWorkflow" title="plugins.generic.educativeGate.settings.workflow"}
 		<p>{translate key="plugins.generic.educativeGate.settings.decisionMode"}</p>
 		{fbvFormSection list=true}
-			{fbvElement type="checkbox" id="recheckOnRevision" value="1" checked=$recheckOnRevision label="plugins.generic.educativeGate.settings.recheckOnRevision"}
-			{fbvElement type="checkbox" id="autoEmail" value="1" checked=$autoEmail label="plugins.generic.educativeGate.settings.autoEmail"}
 			{fbvElement type="checkbox" id="declineWithEducativeGate" value="1" checked=$declineWithEducativeGate label="plugins.generic.educativeGate.settings.declineWithEducativeGate"}
-			{fbvElement type="checkbox" id="autoRunOnAssign" value="1" checked=$autoRunOnAssign label="plugins.generic.educativeGate.settings.autoRunOnAssign"}
-			{fbvElement type="checkbox" id="authorSelfCheck" value="1" checked=$authorSelfCheck label="plugins.generic.educativeGate.settings.authorSelfCheck"}
 			{fbvElement type="checkbox" id="addToChecklist" value="1" checked=false label="plugins.generic.educativeGate.settings.addToChecklist"}
 		{/fbvFormSection}
 	{/fbvFormArea}

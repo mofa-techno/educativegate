@@ -10,7 +10,7 @@
 		<h4>EducativeGate{if $educativeGateVersion}<span class="educativegate-version educativegate-stage__version">v{$educativeGateVersion|escape}</span>{/if}</h4>
 		<ul class="actions">
 			<li>
-				<button type="button" class="pkp_button{if !$educativeGateStageReport} pkp_button_primary{/if} educativegate-stage__start"{if !$educativeGateStageEditorAssigned} disabled{/if}>
+				<button type="button" class="pkp_button{if !$educativeGateStageReport} pkp_button_primary{/if} educativegate-stage__start"{if !$educativeGateStageCanRun} disabled{/if}>
 					{if $educativeGateStageReport}{translate key="plugins.generic.educativeGate.stage.restart"}{else}{translate key="plugins.generic.educativeGate.stage.start"}{/if}
 				</button>
 			</li>
@@ -20,8 +20,8 @@
 	<div class="educativegate-body">
 		<p class="educativegate-muted">{translate key="plugins.generic.educativeGate.stage.intro"}</p>
 		{if $educativeGateStageReport}<p class="educativegate-muted educativegate-last educativegate-stage__last">{$educativeGateStageLast|escape}</p>{/if}
-		<p class="educativegate-note educativegate-stage__autorun" style="display:none">{translate key="plugins.generic.educativeGate.stage.autorun"}</p>
 		<p class="educativegate-note educativegate-stage__assign"{if $educativeGateStageEditorAssigned} style="display:none"{/if}>{translate key="plugins.generic.educativeGate.stage.assignFirst"}</p>
+		<p class="educativegate-note educativegate-stage__notyours"{if !$educativeGateStageEditorAssigned || $educativeGateStageCanRun} style="display:none"{/if}>{translate key="plugins.generic.educativeGate.stage.notYourSubmission"}</p>
 		{if $educativeGateStageFinal}{assign var="egPct" value=100}{else}{assign var="egPct" value=0}{/if}
 		<div class="educativegate-progress educativegate-stage__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{$egPct}" aria-label="{translate key="plugins.generic.educativeGate.stage.progress"}">
 			<div class="educativegate-progress__bar educativegate-stage__bar" style="width:{$egPct}%"></div>
@@ -163,8 +163,9 @@
 	var state = {$educativeGateStageState};
 	var running = false;
 	function applyState() {ldelim}
-		button.prop('disabled', running || !state.editorAssigned);
+		button.prop('disabled', running || !state.canRun);
 		root.find('.educativegate-stage__assign').toggle(!state.editorAssigned);
+		root.find('.educativegate-stage__notyours').toggle(state.editorAssigned && !state.canRun);
 		root.find('.educativegate-stage__email-open').prop('disabled', !state.editorAssigned);
 		root.find('.educativegate-stage__email').toggle(state.status === 'revise');
 		root.find('.educativegate-stage__decline').toggle(state.canDecide && state.status === 'fail' && state.declineOn);
@@ -176,15 +177,11 @@
 		$.ajax({ldelim} url: state.stateUrl, type: 'GET', dataType: 'json', data: {ldelim} submissionId: submissionId {rdelim} {rdelim})
 			.done(function (r) {ldelim}
 				if (r && r.status && r.content) {ldelim}
-					var justAssigned = !state.editorAssigned && !!r.content.editorAssigned;
+					// Nothing runs by itself: the assigned editor presses Start.
 					state.editorAssigned = !!r.content.editorAssigned;
+					state.canRun = !!r.content.canRun;
 					state.canDecide = !!r.content.canDecide;
 					applyState();
-					// An editor was just assigned: run EducativeGate right away.
-					if (justAssigned && state.autoRun && !running) {ldelim}
-						root.find('.educativegate-stage__autorun').show();
-						button.trigger('click');
-					{rdelim}
 				{rdelim}
 			{rdelim});
 	{rdelim}
@@ -223,7 +220,7 @@
 		mark(i, {ldelim} status: 'fail', summary: message || text.error {rdelim});
 		root.find('.educativegate-stage__bar').addClass('is-failed');
 		running = false;
-		button.prop('disabled', !state.editorAssigned).text(text.restart);
+		button.prop('disabled', !state.canRun).text(text.restart);
 	{rdelim}
 	var emailUrl = {$educativeGateStageEmailUrl};
 	var email = root.find('.educativegate-stage__email');
@@ -343,7 +340,7 @@
 				+ ' <a href="#" class="educativegate-stage__open">' + esc(text.openReport) + '</a>'
 				+ (data.comparison ? '<div class="educativegate-stage__compare">' + esc(data.comparison) + '</div>' : ''))
 			.show();
-		button.prop('disabled', !state.editorAssigned).text(text.restart).removeClass('pkp_button_primary');
+		button.prop('disabled', !state.canRun).text(text.restart).removeClass('pkp_button_primary');
 	{rdelim}
 	function run(i) {ldelim}
 		var li = items.eq(i);

@@ -568,14 +568,15 @@ msgstr "sistem (otomatis saat submit)"
 msgid "plugins.generic.educativeGate.stage.assignFirst"
 msgstr "Tugaskan editor di tahap Submission terlebih dahulu (Participants → Assign). Setelah itu EducativeGate bisa dijalankan, email ke penulis dan decline bisa dikirim, sehingga jelas siapa yang menangani naskah ini."
 
+msgid "plugins.generic.educativeGate.stage.notYourSubmission"
+msgstr "EducativeGate hanya bisa dijalankan oleh editor yang ditugaskan pada naskah ini (Participants). Tugaskan diri Anda, atau minta editor yang ditugaskan untuk menjalankannya."
+
 msgid "plugins.generic.educativeGate.stage.review.button"
 msgstr "Lanjutkan ke Review"
 
 msgid "plugins.generic.educativeGate.stage.review.hint"
 msgstr "Naskah lolos EducativeGate. Membuka Send to Review OJS, tempat Anda memilih file untuk reviewer dan memberi tahu penulis."
 
-msgid "plugins.generic.educativeGate.stage.autorun"
-msgstr "Editor sudah ditugaskan: EducativeGate dijalankan otomatis."
 
 msgid "plugins.generic.educativeGate.settings.autoRunOnAssign"
 msgstr "Jalankan EducativeGate otomatis saat editor ditugaskan di tahap Submission"

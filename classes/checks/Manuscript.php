@@ -53,6 +53,9 @@ class Manuscript
     /** @var array<string,string> ISO 3166-1 alpha-2 => English country name */
     public $countryNames = [];
 
+    /** @var array<string,string> Footnote/endnote texts of the file, keyed "fn:ID" / "en:ID" */
+    public $footnotes = [];
+
     private $referencesIndex = null;
     private $referencesIndexResolved = false;
 

@@ -66,7 +66,7 @@ class EducativeGateDataCollector {
 			return;
 		}
 		$name = (string) $file->getLocalizedData('name');
-		$ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+		$ext = $this->fileExtension($file);
 		$m->fileName = $name;
 		$m->fileType = $ext === 'docx' ? 'docx' : ($ext === 'pdf' ? 'pdf' : 'other');
 
@@ -77,6 +77,7 @@ class EducativeGateDataCollector {
 			if ($m->fileType === 'docx') {
 				$parsed = DocxParser::parseFile($tmp);
 				$m->paragraphs = $parsed['paragraphs'];
+				$m->footnotes = isset($parsed['footnotes']) ? $parsed['footnotes'] : array();
 				$m->citations = $parsed['citations'];
 				$m->bibliographies = $parsed['bibliographies'];
 				$m->properties = $parsed['properties'];
@@ -102,8 +103,7 @@ class EducativeGateDataCollector {
 			$best = null;
 			$bestRank = PHP_INT_MAX;
 			foreach ($files as $file) {
-				$ext = strtolower(pathinfo((string) $file->getLocalizedData('name'), PATHINFO_EXTENSION));
-				$rank = array_search($ext, self::MANUSCRIPT_EXTENSIONS, true);
+				$rank = array_search($this->fileExtension($file), self::MANUSCRIPT_EXTENSIONS, true);
 				if ($rank === false) {
 					continue;
 				}
@@ -118,6 +118,37 @@ class EducativeGateDataCollector {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Format of a submission file. The name the author gave may have no
+	 * extension (or a wrong one), so the stored path and the MIME type count too.
+	 *
+	 * @return string e.g. "docx", "pdf", or "" when unknown
+	 */
+	protected function fileExtension($file) {
+		$byMime = array(
+			'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+			'application/pdf' => 'pdf',
+			'application/msword' => 'doc',
+			'application/vnd.oasis.opendocument.text' => 'odt',
+			'application/rtf' => 'rtf',
+			'text/rtf' => 'rtf',
+		);
+		$candidates = array(
+			strtolower(pathinfo((string) $file->getLocalizedData('name'), PATHINFO_EXTENSION)),
+			strtolower(pathinfo((string) $file->getData('path'), PATHINFO_EXTENSION)),
+		);
+		$mime = strtolower(trim((string) $file->getData('mimetype')));
+		if (isset($byMime[$mime])) {
+			$candidates[] = $byMime[$mime];
+		}
+		foreach ($candidates as $ext) {
+			if (in_array($ext, self::MANUSCRIPT_EXTENSIONS, true)) {
+				return $ext;
+			}
+		}
+		return '';
 	}
 
 	/**
@@ -138,7 +169,15 @@ class EducativeGateDataCollector {
 		foreach (preg_split('/\n\s*\n/u', $text) ?: array() as $block) {
 			$t = trim((string) preg_replace('/\s+/u', ' ', $block));
 			if ($t !== '') {
-				$paragraphs[] = array('text' => $t, 'manualText' => $t, 'style' => '');
+				// Keep the lines too: the author block of a PDF is one block of lines.
+				$lines = array();
+				foreach (preg_split('/\n/u', $block) ?: array() as $line) {
+					$line = trim((string) preg_replace('/\s+/u', ' ', $line));
+					if ($line !== '') {
+						$lines[] = $line;
+					}
+				}
+				$paragraphs[] = array('text' => $t, 'manualText' => $t, 'style' => '', 'lines' => $lines);
 			}
 		}
 		return $paragraphs;
