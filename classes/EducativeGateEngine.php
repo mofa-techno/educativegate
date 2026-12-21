@@ -172,13 +172,15 @@ class EducativeGateEngine
     }
 
     /**
-     * Keys of the checks (among $keys) that failed and can still be ignored.
+     * Keys of the checks (among $keys) whose result holds the label back
+     * (not eligible, needs revision, check manually) and can still be ignored.
      */
     public static function ignorableKeys(array $report, array $keys): array
     {
         $out = [];
         foreach (isset($report['checks']) ? $report['checks'] : [] as $c) {
-            if (in_array($c['key'], $keys, true) && empty($c['ignored']) && $c['status'] === CheckResult::FAIL && !empty($c['affectsDecision'])) {
+            if (in_array($c['key'], $keys, true) && empty($c['ignored'])
+                && in_array($c['status'], [CheckResult::FAIL, CheckResult::REVISE, CheckResult::MANUAL], true) && !empty($c['affectsDecision'])) {
                 $out[] = $c['key'];
             }
         }

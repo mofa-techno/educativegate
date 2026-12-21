@@ -74,8 +74,9 @@ class ReferenceManagerCheck
             $status = CheckResult::REVISE;
             $summaryKey = 'plugins.generic.educativeGate.check.references.noCitations';
         } elseif ($acceptedCount === 0) {
+            // Say plainly that nothing came from an accepted reference manager.
             $status = CheckResult::FAIL;
-            $summaryKey = 'plugins.generic.educativeGate.check.references.summary';
+            $summaryKey = 'plugins.generic.educativeGate.check.references.noManager';
         } elseif ($percent >= $pass) {
             $status = CheckResult::PASS;
             $summaryKey = 'plugins.generic.educativeGate.check.references.summary';
@@ -98,6 +99,9 @@ class ReferenceManagerCheck
                 'fields' => $acceptedCount,
                 'total' => $total,
                 'percent' => $percent ?? 0,
+                'manual' => $manualCount,
+                'other' => $otherCount,
+                'accepted' => implode(', ', array_map(function ($a) { return $a === 'word' ? 'Word' : ucfirst($a); }, $accepted)),
             ],
             $info + [
                 'byManager' => $byManager,

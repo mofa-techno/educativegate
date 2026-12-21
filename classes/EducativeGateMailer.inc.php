@@ -19,16 +19,77 @@ class EducativeGateMailer {
 	 * @return array{subject:string, body:string, recipients:array}
 	 */
 	public function compose($submission, $context, array $report, array $settings) {
+		$locale = $this->messageLocale($submission, $settings);
 		$isFail = $report['status'] === CheckResult::FAIL;
 		$subject = trim((string) $settings[$isFail ? 'emailFailSubject' : 'emailReviseSubject']);
 		$body = trim((string) $settings[$isFail ? 'emailFailBody' : 'emailReviseBody']);
-		if ($subject === '') {
-			$subject = __($isFail ? 'plugins.generic.educativeGate.email.fail.subject' : 'plugins.generic.educativeGate.email.revise.subject');
+		// The journal's own text (one language) wins; otherwise the text in the author's language.
+		if ($subject === '' || self::isDefaultText($subject, $isFail ? 'email.fail.subject' : 'email.revise.subject')) {
+			$subject = __($isFail ? 'plugins.generic.educativeGate.email.fail.subject' : 'plugins.generic.educativeGate.email.revise.subject', array(), $locale);
 		}
-		if ($body === '') {
-			$body = __($isFail ? 'plugins.generic.educativeGate.email.fail.body' : 'plugins.generic.educativeGate.email.revise.body');
+		if ($body === '' || self::isDefaultText($body, $isFail ? 'email.fail.body' : 'email.revise.body')) {
+			$body = __($isFail ? 'plugins.generic.educativeGate.email.fail.body' : 'plugins.generic.educativeGate.email.revise.body', array(), $locale);
 		}
-		return $this->fill($subject, $body, $submission, $context, $report);
+		return $this->fill($subject, $body, $submission, $context, $report, $locale);
+	}
+
+	/**
+	 * Language of the messages to the author:
+	 *  - "en_US" or "id_ID" when the journal chose one in the settings;
+	 *  - "auto": Indonesian when the corresponding author's country is
+	 *    Indonesia, English otherwise (foreign authors, unknown country).
+	 */
+	public function messageLocale($submission, array $settings) {
+		$choice = isset($settings['messageLanguage']) ? (string) $settings['messageLanguage'] : 'auto';
+		if (in_array($choice, array('en_US', 'id_ID'), true)) {
+			$locale = $choice;
+		} else {
+			$country = '';
+			$publication = $submission->getCurrentPublication();
+			$primaryId = (int) $publication->getData('primaryContactId');
+			$first = null;
+			foreach ((array) $publication->getData('authors') as $author) {
+				$first = $first ?: $author;
+				if ((int) $author->getId() === $primaryId) {
+					$first = $author;
+					break;
+				}
+			}
+			if ($first) {
+				$country = strtoupper((string) $first->getData('country'));
+			}
+			$locale = $country === 'ID' ? 'id_ID' : 'en_US';
+		}
+		self::loadLocale($locale);
+		return $locale;
+	}
+
+	/** Make the plugin's texts in $locale available, whatever the editor's interface language. */
+	public static function loadLocale($locale) {
+		$file = dirname(__DIR__) . '/locale/' . $locale . '/locale.po';
+		if (is_file($file)) {
+			try {
+				AppLocale::registerLocaleFile($locale, $file);
+			} catch (Throwable $e) {
+			}
+		}
+	}
+
+	/**
+	 * Is $text the plugin's default text in one of its languages (so not the
+	 * journal's own)? Texts saved by earlier versions count as default too.
+	 */
+	public static function isDefaultText($text, $key) {
+		if (strpos($text, 'The screening is run again automatically when the revised file is uploaded.') !== false) {
+			return true;
+		}
+		foreach (array('en_US', 'id_ID') as $l) {
+			self::loadLocale($l);
+			if (trim(str_replace("\r", '', __('plugins.generic.educativeGate.' . $key, array(), $l))) === trim(str_replace("\r", '', $text))) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -37,20 +98,22 @@ class EducativeGateMailer {
 	 *
 	 * @return array{subject:string, body:string, recipients:array}
 	 */
-	public function composeDiscussion($submission, $context, array $report) {
+	public function composeDiscussion($submission, $context, array $report, array $settings = array()) {
+		$locale = $this->messageLocale($submission, $settings);
 		return $this->fill(
-			__(EducativeGatePlugin::needsDocx($report) ? 'plugins.generic.educativeGate.discussion.subjectDocx' : 'plugins.generic.educativeGate.discussion.subject'),
-			__('plugins.generic.educativeGate.discussion.body'),
+			__(EducativeGatePlugin::needsDocx($report) ? 'plugins.generic.educativeGate.discussion.subjectDocx' : 'plugins.generic.educativeGate.discussion.subject', array(), $locale),
+			__('plugins.generic.educativeGate.discussion.body', array(), $locale),
 			$submission,
 			$context,
-			$report
+			$report,
+			$locale
 		);
 	}
 
 	/**
 	 * Put the submission's details and the reasons into a subject and body.
 	 */
-	protected function fill($subject, $body, $submission, $context, array $report) {
+	protected function fill($subject, $body, $submission, $context, array $report, $locale = null) {
 
 		$publication = $submission->getCurrentPublication();
 		$primaryId = (int) $publication->getData('primaryContactId');
@@ -87,7 +150,7 @@ class EducativeGateMailer {
 			'{$submissionId}' => (string) $submission->getId(),
 			'{$journalName}' => (string) $context->getLocalizedName(),
 			'{$journalUrl}' => $journalUrl,
-			'{$reasons}' => $this->reasons($report),
+			'{$reasons}' => $this->reasons($report, $locale),
 			'{$editorialContactSignature}' => $sender['signature'],
 		);
 		return array(
@@ -95,6 +158,7 @@ class EducativeGateMailer {
 			'body' => strtr($body, $vars),
 			'recipients' => $recipients,
 			'from' => array('email' => $sender['email'], 'name' => $sender['name']),
+			'locale' => $locale,
 		);
 	}
 
@@ -169,26 +233,26 @@ class EducativeGateMailer {
 	/**
 	 * One bullet per check that held the submission back, with what to do.
 	 */
-	public function reasons(array $report) {
+	public function reasons(array $report, $locale = null) {
 		$lines = array();
 		// After a revision: say what is already fixed, so the author sees progress.
 		if (!empty($report['comparison']['rows'])) {
 			$fixed = array();
 			foreach ($report['comparison']['rows'] as $r) {
 				if ($r['change'] === 'improved' && !$r['open']) {
-					$fixed[] = __('plugins.generic.educativeGate.checkName.' . $r['key']);
+					$fixed[] = __('plugins.generic.educativeGate.checkName.' . $r['key'], array(), $locale);
 				}
 			}
 			if ($fixed) {
-				$lines[] = __('plugins.generic.educativeGate.compare.emailFixed', array('checks' => implode(', ', $fixed)));
-				$lines[] = __('plugins.generic.educativeGate.compare.emailStill');
+				$lines[] = __('plugins.generic.educativeGate.compare.emailFixed', array('checks' => implode(', ', $fixed)), $locale);
+				$lines[] = __('plugins.generic.educativeGate.compare.emailStill', array(), $locale);
 			}
 		}
 		// PDF (or another format that cannot be checked): ask for the .docx first,
 		// once, in place of the "could not be checked" lines of each check.
 		$needsDocx = EducativeGatePlugin::needsDocx($report);
 		if ($needsDocx) {
-			$lines[] = '- ' . __('plugins.generic.educativeGate.email.reason.docx', array('fileType' => strtoupper((string) $report['fileType'])));
+			$lines[] = '- ' . __('plugins.generic.educativeGate.email.reason.docx', array('fileType' => strtoupper((string) $report['fileType'])), $locale);
 		}
 		foreach ($report['checks'] as $c) {
 			if (empty($c['affectsDecision']) || !in_array($c['status'], array(CheckResult::FAIL, CheckResult::REVISE, CheckResult::MANUAL), true)) {
@@ -202,8 +266,8 @@ class EducativeGateMailer {
 			foreach ((array) (isset($c['summaryParams']) ? $c['summaryParams'] : array()) as $k => $v) {
 				$params[$k] = is_scalar($v) ? (string) $v : '';
 			}
-			$lines[] = '- ' . __($key, $params);
-			foreach (EducativeGatePlugin::issueTexts($c) as $issue) {
+			$lines[] = '- ' . __($key, $params, $locale);
+			foreach (EducativeGatePlugin::issueTexts($c, $locale) as $issue) {
 				$lines[] = '    • ' . $issue;
 			}
 		}

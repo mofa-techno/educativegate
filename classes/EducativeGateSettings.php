@@ -59,6 +59,8 @@ class EducativeGateSettings
         'emailReviseBody' => ['string', ''],
         'emailFailSubject' => ['string', ''],
         'emailFailBody' => ['string', ''],
+        // Language of the messages to the author: auto (Indonesian for authors in Indonesia) | en_US | id_ID
+        'messageLanguage' => ['string', 'auto'],
     ];
 
     /**

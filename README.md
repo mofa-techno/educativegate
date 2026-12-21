@@ -12,7 +12,7 @@ Semua pemeriksaan berjalan di server jurnal. Isi naskah tidak dikirim ke layanan
 
 ## Instalasi
 
-Syarat: OJS **3.3.0.x** (diuji pada 3.3.0-24), PHP 7.3 atau lebih baru dengan ekstensi `zip`, `xmlreader`, dan `mbstring`. Naskah `.docx`, `.doc`, dan PDF bisa dibaca. `pdftotext` (poppler-utils) bersifat opsional; jika ada, bahasa naskah PDF juga bisa diperiksa.
+Syarat: OJS **3.3.0.x** (diuji pada 3.3.0-24), PHP 7.3 atau lebih baru dengan ekstensi `zip`, `xmlreader`, dan `mbstring`. Naskah `.docx`, `.doc`, dan PDF bisa dibaca. PDF dibaca dengan `pdftotext` (poppler-utils) bila server memilikinya, dan dengan pembaca PDF bawaan plugin (PHP murni) bila tidak.
 
 ```bash
 cd /path/to/ojs/plugins/generic
@@ -22,6 +22,8 @@ php lib/pkp/tools/installPluginVersion.php plugins/generic/educativeGate/version
 ```
 
 > Nama folder **harus** `educativeGate`.
+
+Cara lain: unduh `educativeGate-<versi>.tar.gz` dari halaman **Releases** di GitHub, lalu unggah lewat **Settings → Website → Plugins → Upload A New Plugin**. Paket itu dibuat otomatis setiap kali rilis diterbitkan (lihat *Rilis* di bawah).
 
 Langkah berikutnya:
 
@@ -127,17 +129,20 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 
 - Tab **EducativeGate · <status>** di halaman workflow naskah. Isinya: status dan skor setiap pemeriksaan, bukti temuan (kalimat yang bukan bahasa Inggris, data penulis yang meragukan, contoh sitasi manual), riwayat pemeriksaan, serta tombol **Periksa Ulang** (hanya untuk editor yang ditugaskan), **Kirim Email Revisi**, dan **Abaikan & Lanjutkan**.
 - Panel EducativeGate di tahap **Submission** menawarkan tindakan sesuai hasil: *Lolos* → **Lanjutkan ke Review**; *Perlu Revisi* → **Email ke penulis** atau **Minta revisi lewat diskusi**; *Tidak Memenuhi Syarat* → **Tolak naskah dengan pesan EducativeGate** atau **Minta revisi lewat diskusi**.
-- **Abaikan per pemeriksaan**: pemeriksaan yang berstatus merah (*Tidak Memenuhi Syarat*), misalnya belum ada penulis dari luar negeri, punya tombol **Abaikan** di panel tahap Submission dan di tab laporan. Pemeriksaan yang diabaikan tetap tampil dengan hasilnya, berlabel *Diabaikan* beserta nama editor dan waktunya, tetapi tidak lagi memengaruhi label akhir dan tidak masuk pesan revisi. Status ini ikut terbawa saat EducativeGate dijalankan ulang. Tombol **Batalkan** mengembalikannya. Hanya editor yang ditugaskan yang bisa mengabaikan, dan setiap tindakan tercatat di Activity Log.
+- **Abaikan per pemeriksaan**: pemeriksaan yang berstatus merah (*Tidak Memenuhi Syarat*) atau oranye (*Perlu Revisi*, *Perlu dicek manual*), misalnya belum ada penulis dari luar negeri atau panjang abstrak, punya tombol **Abaikan** di panel tahap Submission (termasuk setiap butir di *Pemeriksaan tambahan*) dan di tab laporan. Pemeriksaan yang diabaikan tetap tampil dengan hasilnya, berlabel *Diabaikan* beserta nama editor dan waktunya, tetapi tidak lagi memengaruhi label akhir dan tidak masuk pesan revisi. Status ini ikut terbawa saat EducativeGate dijalankan ulang. Tombol **Batalkan** mengembalikannya. Hanya editor yang ditugaskan yang bisa mengabaikan, dan setiap tindakan tercatat di Activity Log.
 - Bila naskah dikirim bukan dalam format Word (misalnya PDF), tombol revisi yang sama berubah menjadi **Minta revisi: unggah file .docx**. Subjek diskusi meminta file .docx, dan poin pertama pesan revisi (diskusi maupun email) meminta penulis mengunggah naskah dalam format Word dengan sitasi Mendeley/Zotero/EndNote tetap aktif, menggantikan baris "tidak bisa diperiksa" pada pemeriksaan bahasa dan sitasi.
 - **Minta revisi lewat diskusi** membuka *Add discussion* bawaan OJS (Pre-Review Discussions) dengan subjek dan alasan EducativeGate sudah tertulis, dan penulis sudah dicentang sebagai peserta. Editor tidak perlu menulis ulang koreksinya; pesan tetap bisa diedit sebelum dikirim. Setelah diskusi dikirim, hasil EducativeGate tampil di dasbor penulis dan tercatat di Activity Log. Penulis membalas dengan melampirkan file perbaikan.
 - **File revisi dari diskusi**: file naskah (`.docx`, `.pdf`, dll.) yang dilampirkan di Pre-Review Discussions tampil di panel EducativeGate dengan tombol **Pindahkan ke Submission Files**. Salinannya masuk ke *Submission Files* sebagai *Article Text* (lampiran di diskusi tetap ada) dan tercatat di Activity Log. EducativeGate tidak berjalan sendiri: editor menekan **Jalankan Ulang EducativeGate** bila sudah siap, dan EducativeGate membaca file terbaru itu.
+- **Pemeriksaan tambahan** tampil sebagai daftar: setiap pemeriksaan dengan nama dan statusnya, lalu setiap temuan di baris sendiri.
+- Nama pemeriksaan tidak memuat angka tetap; batas yang dipakai (misalnya 150–300 kata, minimal 20 referensi) diambil dari pengaturan dan tampil di hasilnya.
 - Halaman **Rekap EducativeGate** (`/index.php/<jurnal>/educativegate`, juga tersedia dari tombol di daftar plugin). Isinya: daftar naskah dengan badge hijau/kuning/merah, filter per status, jumlah per bulan, dan alasan terbanyak.
 - Setiap pemeriksaan, pengiriman email, dan keputusan "abaikan" dicatat di **Activity Log** OJS.
 
 **Penulis**
 
 - Tiga syarat EducativeGate bisa ditambahkan ke *Submission Checklist* lengkap dengan tautan panduan Zotero dan Mendeley Cite.
-- Email hasil memuat alasan yang spesifik dan langkah perbaikan. Template email bisa diedit di pengaturan, dengan variabel `{$authorName}`, `{$submissionTitle}`, `{$submissionId}`, `{$journalName}`, `{$journalUrl}`, `{$reasons}`, dan `{$editorialContactSignature}`.
+- Email dan pesan diskusi memuat alasan yang spesifik dan langkah perbaikan, **dalam bahasa penulis**: bahasa Indonesia bila penulis korespondensi berasal dari Indonesia, bahasa Inggris untuk lainnya. Pilihan *Bahasa pesan untuk penulis* di pengaturan bisa memaksa salah satu bahasa.
+- Template email bisa diedit di pengaturan, dengan variabel `{$authorName}`, `{$submissionTitle}`, `{$submissionId}`, `{$journalName}`, `{$journalUrl}`, `{$reasons}`, dan `{$editorialContactSignature}`. Kolom yang dikosongkan memakai teks bawaan dalam bahasa penulis; teks yang ditulis sendiri dikirim apa adanya.
 
 ## Pengaturan
 
@@ -153,6 +158,7 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 | Aplikasi referensi yang diterima | Mendeley, Zotero, EndNote, Word References |
 | Wajibkan naskah .docx | Ya |
 | Mode keputusan | Rekomendasi saja |
+| Bahasa pesan untuk penulis | Otomatis (Indonesia untuk penulis dari Indonesia, Inggris untuk lainnya) |
 
 Opsi pemicu otomatis dari versi sebelumnya (periksa saat submit, periksa ulang saat revisi diunggah, jalankan saat editor ditugaskan, email otomatis, cek mandiri penulis, peringatan dini di wizard) sudah dihapus.
 
@@ -168,9 +174,12 @@ classes/EducativeGateSettings.php        nama, tipe, dan nilai bawaan pengaturan
 classes/checks/                    LanguageCheck, AuthorCountryCheck, ReferenceManagerCheck, OptionalChecks
 classes/docx/DocxParser.php        pembaca .docx (field code, content control, baris, text box, footnote, properti file)
 classes/docx/DocParser.php         pembaca .doc Word 97–2003 (OLE, piece table, field code, properti file)
+classes/pdf/PdfParser.php          pembaca PDF dalam PHP (object stream, Flate/ASCII85, ToUnicode, font CID)
 templates/                         tab laporan, halaman rekap, formulir pengaturan
 locale/en_US, locale/id_ID         teks antarmuka dua bahasa
-tests/                             uji pembacaan blok penulis dari file naskah
+tests/                             uji otomatis dan contoh naskah (tests/fixtures)
+tools/build-package.sh             membuat paket educativeGate-<versi>.tar.gz
+.github/workflows/                 uji di setiap push, paket otomatis di setiap rilis
 ```
 
 ## Pengujian
@@ -179,12 +188,23 @@ tests/                             uji pembacaan blok penulis dari file naskah
 php tests/run.php
 ```
 
-Uji ini membaca contoh naskah di `tests/fixtures/` (blok penulis dengan Shift+Enter, text box, footnote, banyak baris kosong, gelar, afiliasi tanpa negara, tabel, file `.doc` Word 97–2003, dan teks PDF) dan memastikan penulis asing di file terbaca beserta negaranya. Uji juga memastikan naskah `.doc` berbahasa Indonesia tidak lolos pemeriksaan bahasa, dan metadata saja tidak cukup untuk Lolos. Butuh PHP dengan ekstensi `zip`, `xmlreader`, dan `mbstring`.
+Uji ini membaca contoh naskah di `tests/fixtures/` (blok penulis dengan Shift+Enter, text box, footnote, banyak baris kosong, gelar, afiliasi tanpa negara, tabel, file `.doc` Word 97–2003, dan PDF buatan LibreOffice, reportlab, dan wkhtmltopdf yang dibaca pembaca PDF bawaan) dan memastikan penulis asing di file terbaca beserta negaranya. Uji juga memastikan naskah `.doc` berbahasa Indonesia tidak lolos pemeriksaan bahasa, dan metadata saja tidak cukup untuk Lolos. Uji lain mencakup perbandingan penulis dan negaranya antara naskah dan Contributors, nama negara umum (*Vietnam*, *USA*, *UK*, *Turkey*), pilihan ORCID, serta abaikan/batalkan per pemeriksaan. Butuh PHP dengan ekstensi `zip`, `xmlreader`, dan `mbstring`.
+
+GitHub Actions menjalankan uji ini di PHP 7.3, 7.4, 8.1, dan 8.2 pada setiap push.
+
+## Rilis
+
+1. Naikkan `<release>` di `version.xml` (misalnya `1.16.0.0`), commit, dan push.
+2. Di GitHub, buka **Releases → Draft a new release**, buat tag `v1.16.0`, lalu **Publish release**.
+3. Workflow *Release package* menjalankan uji, membuat `educativeGate-1.16.0.tar.gz` dengan `tools/build-package.sh`, dan melampirkannya ke rilis itu. Semua file di paket diberi tanggal saat paket dibuat, sehingga OJS mengompilasi ulang template setelah plugin diperbarui.
+
+Paket juga bisa dibuat di komputer sendiri: `sh tools/build-package.sh` (hasilnya di folder `dist/`).
 
 ## Batasan versi ini
 
 - Badge status belum muncul langsung di daftar *Submissions* OJS (komponen Vue tanpa hook). Status tampil di label tab workflow dan di halaman Rekap EducativeGate.
-- Naskah `.odt` dan `.rtf` belum dibaca isinya; minta penulis mengirim `.docx` atau `.doc`. Naskah PDF hanya terbaca bila server punya `pdftotext`. File `.doc` yang diberi kata sandi tidak bisa dibaca.
+- Naskah `.odt` dan `.rtf` belum dibaca isinya; minta penulis mengirim `.docx` atau `.doc`. PDF hasil pindaian (gambar), PDF terenkripsi, dan file `.doc` yang diberi kata sandi tidak bisa dibaca. PDF tidak menyimpan field code sitasi, jadi pemeriksaan sitasi tetap meminta `.docx`.
+- Pemeriksaan *Identitas tersembunyi* (nama penulis di naskah) bertentangan dengan *Penulis di naskah vs Contributors* bila jurnal memakai templat yang mencantumkan nama penulis. Aktifkan salah satunya saja.
 - Afiliasi yang tidak menyebut negara, tidak punya email berdomain negara, dan tidak memuat kota yang dikenali tidak bisa ditentukan negaranya.
 - Mode **Otomatis** (menolak naskah langsung) dan pemeriksaan kemiripan (iThenticate/Turnitin) belum dibuat.
 

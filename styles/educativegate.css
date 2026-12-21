@@ -458,3 +458,11 @@
 .educativegate-col-status .educativegate-ignore { display: block; margin: 0.4rem 0 0; }
 .educativegate-ignore__button.pkp_button { font-size: 0.8125rem; line-height: 1.5rem; padding: 0 0.5rem; }
 .educativegate-ignored-note { margin-top: 0.4rem; }
+
+/* Additional checks: one item per check, one line per point */
+.educativegate-items > .educativegate-item { margin-bottom: 0.6rem; }
+.educativegate-item__head .pkpBadge { font-size: 0.75rem; margin-left: 0.25rem; }
+.educativegate-item__points { margin: 0.25rem 0 0 1.1rem; padding: 0; list-style: disc; }
+.educativegate-item__points > li { margin: 0.1rem 0; }
+.educativegate-item__text { margin-top: 0.15rem; }
+.educativegate-item > .educativegate-ignore { display: block; margin: 0.3rem 0 0; }

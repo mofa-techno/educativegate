@@ -46,7 +46,6 @@ class GuidelineChecks
     public function authorFormat(Manuscript $m, bool $affects, bool $requireOrcid = false, string $homeCountry = 'ID'): CheckResult
     {
         $issues = [];
-        $countryNames = array_map('mb_strtolower', array_values($m->countryNames));
         foreach ($m->authors as $a) {
             $name = trim((string) ($a['name'] ?? ''));
             $label = $name !== '' ? $name : '?';
@@ -74,7 +73,7 @@ class GuidelineChecks
             $affiliation = mb_strtolower((string) ($a['affiliation'] ?? ''));
             if ($affiliation === '') {
                 $issues[] = ['key' => 'affiliationMissing', 'name' => $label];
-            } elseif ($countryNames && !$this->mentionsAny($affiliation, $countryNames)) {
+            } elseif ($m->countryNames && AuthorCountryCheck::countryOfAffiliation($affiliation, $m->countryNames) === null) {
                 $issues[] = ['key' => 'affiliationNoCountry', 'name' => $label];
             }
         }
@@ -102,13 +101,40 @@ class GuidelineChecks
             }
         }
         $issues = array_map(function ($n) { return ['key' => 'authorNotInMetadata', 'name' => $n]; }, $missing);
+
+        // Authors in both: the country of the affiliation in the file must be the
+        // country entered under Contributors.
+        $countryIssues = [];
+        foreach (AuthorCountryCheck::fileAuthors($m) as $row) {
+            $i = $row['name'] !== '' ? AuthorCountryCheck::findAuthor($row['name'], $m->authors) : null;
+            if ($i === null) {
+                continue;
+            }
+            $meta = strtoupper(trim((string) ($m->authors[$i]['country'] ?? '')));
+            $fileName = $m->countryNames[$row['country']] ?? $row['country'];
+            if ($meta === '') {
+                $countryIssues[] = ['key' => 'countryNotInMetadata', 'name' => $row['name'], 'file' => $fileName];
+            } elseif ($meta !== $row['country']) {
+                $countryIssues[] = ['key' => 'countryMismatch', 'name' => $row['name'], 'file' => $fileName,
+                    'metadata' => $m->countryNames[$meta] ?? $meta];
+            }
+        }
+        $issues = array_merge($issues, $countryIssues);
+
+        if ($missing) {
+            $summary = 'plugins.generic.educativeGate.check.authorMatch.missing';
+        } elseif ($countryIssues) {
+            $summary = 'plugins.generic.educativeGate.check.authorMatch.countryDiffers';
+        } else {
+            $summary = 'plugins.generic.educativeGate.check.authorMatch.ok';
+        }
         return new CheckResult(
             'authorMatch',
-            $missing ? CheckResult::REVISE : CheckResult::PASS,
+            $issues ? CheckResult::REVISE : CheckResult::PASS,
             true,
-            $missing ? round((count($names) - count($missing)) * 100 / count($names), 1) : 100.0,
-            $missing ? 'plugins.generic.educativeGate.check.authorMatch.missing' : 'plugins.generic.educativeGate.check.authorMatch.ok',
-            ['file' => count($names), 'metadata' => $metadata, 'missing' => count($missing)],
+            $issues ? round((count($names) - count($missing)) * 100 / count($names), 1) : 100.0,
+            $summary,
+            ['file' => count($names), 'metadata' => $metadata, 'missing' => count($missing), 'countries' => count($countryIssues)],
             ['fileAuthors' => $names, 'missing' => $missing, 'issues' => $issues]
         );
     }
@@ -290,16 +316,6 @@ class GuidelineChecks
         foreach (preg_split('/\s+/u', $name) as $token) {
             $t = mb_strtolower(str_replace(['.', ','], '', $token));
             if ($t !== '' && in_array($t, self::TITLES, true) && (strpos($token, '.') !== false || in_array($t, ['prof', 'dr', 'drs', 'dra', 'hj', 'phd', 'professor', 'doctor'], true))) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    protected function mentionsAny(string $text, array $names): bool
-    {
-        foreach ($names as $n) {
-            if ($n !== '' && preg_match('/\b' . preg_quote($n, '/') . '\b/u', $text)) {
                 return true;
             }
         }

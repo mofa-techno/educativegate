@@ -14,6 +14,7 @@ foreach (['CheckResult', 'Manuscript', 'AuthorCountryCheck', 'LanguageCheck'] as
 }
 require_once "$root/classes/docx/DocxParser.php";
 require_once "$root/classes/docx/DocParser.php";
+require_once "$root/classes/pdf/PdfParser.php";
 
 use EducativeGate\checks\AuthorCountryCheck;
 use EducativeGate\checks\LanguageCheck;
@@ -64,6 +65,21 @@ foreach ($cases as $file => $want) {
     $check($file, $m, $want);
 }
 
+// PDFs read by EducativeGate's own reader (no pdftotext on the server):
+// LibreOffice (TrueType), reportlab (Type 1, ASCII85), wkhtmltopdf (Type0/CID fonts).
+$pdfCases = [
+    'J_libreoffice.pdf' => ['Lim Wei Ling' => 'SG', 'Hendra Gunawan' => 'ID'],
+    'K_indonesian.pdf' => ['Rina Kusuma' => 'ID', 'Ahmad Faiz Hamzah' => 'MY'],
+    'L_reportlab.pdf' => ['Dewi Rahmawati' => 'ID', 'Somchai Prasert' => 'TH'],
+    'M_type0_cid.pdf' => ['Dewi Rahmawati' => 'ID', 'Nguyen Thi Lan' => 'VN'],
+];
+foreach ($pdfCases as $file => $want) {
+    $m = new Manuscript();
+    $m->paragraphs = \EducativeGate\pdf\PdfParser::paragraphs(\EducativeGate\pdf\PdfParser::extractText(__DIR__ . '/fixtures/' . $file));
+    $m->countryNames = $countries;
+    $m->fileType = 'pdf';
+    $check($file . ' (PHP PDF reader)', $m, $want);
+}
 // PDF text as pdftotext gives it: blocks of lines.
 $text = "Implementing Inquiry Learning in Primary Science\n\nSari Puspita1, Mohd Azlan Ismail2\n1Universitas Negeri Semarang, Indonesia\n"
     . "2Universiti Sains Malaysia, Penang\nCorresponding: azlan@usm.my\n\nAbstract\nThis study ...";
@@ -96,6 +112,10 @@ $lang('language: Indonesian .doc text', $m, 'fail');
 $m = new Manuscript();
 $m->fileType = 'other';
 $lang('language: metadata only, file not read', $m, 'manual');
+$m = new Manuscript();
+$m->paragraphs = \EducativeGate\pdf\PdfParser::paragraphs(\EducativeGate\pdf\PdfParser::extractText(__DIR__ . '/fixtures/K_indonesian.pdf'));
+$m->fileType = 'pdf';
+$lang('language: Indonesian PDF read by the PHP reader', $m, 'fail');
 
 // Ignoring a failed check: it no longer affects the label; undo restores it.
 spl_autoload_register(function ($class) use ($root) {
@@ -128,6 +148,8 @@ $expect = function (string $label, bool $ok) use (&$failed) {
         $failed++;
     }
 };
+$rev = ['checks' => [['key' => 'abstractFormat', 'status' => 'revise', 'affectsDecision' => true], ['key' => 'focusScope', 'status' => 'info', 'affectsDecision' => false]]];
+$expect('ignore: orange (needs revision) check is ignorable, info is not', \EducativeGate\EducativeGateEngine::ignorableKeys($rev, ['abstractFormat', 'focusScope']) === ['abstractFormat']);
 $expect('ignore: failed check is ignorable', in_array('authors', \EducativeGate\EducativeGateEngine::ignorableKeys($report, ['language', 'authors', 'references']), true));
 $before = $report['status'];
 $ignored = \EducativeGate\EducativeGateEngine::setIgnored($report, 'authors', ['by' => 'Editor', 'date' => '2026-12-19 23:00:00']);
@@ -149,6 +171,20 @@ $expect('authorMatch: 2 of 3 authors missing from metadata', $match['status'] ==
 $m->authors[] = ['name' => 'Siti Aminah', 'country' => 'ID', 'affiliation' => '', 'email' => ''];
 $m->authors[] = ['name' => 'John Lee', 'country' => 'MY', 'affiliation' => '', 'email' => ''];
 $expect('authorMatch: complete metadata passes', (new \EducativeGate\checks\GuidelineChecks())->authorMatch($m)->status === 'pass');
+$m->authors[1]['country'] = '';
+$m->authors[2]['country'] = 'ID';
+$r = (new \EducativeGate\checks\GuidelineChecks())->authorMatch($m)->toArray();
+$expect('authorMatch: country missing / different from the file', $r['status'] === 'revise'
+    && array_column($r['details']['issues'], 'key') === ['countryNotInMetadata', 'countryMismatch']
+    && $r['details']['issues'][1]['file'] === 'Malaysia' && $r['details']['issues'][1]['metadata'] === 'Indonesia');
+// Author details: common country names are accepted in the affiliation.
+$m2 = new Manuscript();
+$m2->countryNames = $countries;
+foreach (['Hanoi National University of Education, Vietnam', 'Stanford University, USA', 'University of Leeds, UK', 'Ankara University, Turkey'] as $aff) {
+    $m2->authors[] = ['name' => 'Test Person', 'country' => 'VN', 'affiliation' => $aff, 'email' => ''];
+}
+$keys2 = array_column((new \EducativeGate\checks\GuidelineChecks())->authorFormat($m2, true)->details['issues'], 'key');
+$expect('authorFormat: Vietnam, USA, UK, Turkey count as a country', !in_array('affiliationNoCountry', $keys2, true));
 $expect('authorMatch: no author block is skipped', (new \EducativeGate\checks\GuidelineChecks())->authorMatch(new Manuscript())->status === 'skipped');
 
 // ORCID required: none / foreign / all (old checkbox still read).

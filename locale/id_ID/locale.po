@@ -47,7 +47,7 @@ msgid "plugins.generic.educativeGate.checkName.wordCount"
 msgstr "Panjang naskah"
 
 msgid "plugins.generic.educativeGate.checkName.abstractLength"
-msgstr "Abstrak (100–150 kata, tanpa sitasi)"
+msgstr "Abstrak (panjang, tanpa sitasi)"
 
 msgid "plugins.generic.educativeGate.checkName.scope"
 msgstr "Fokus dan cakupan"
@@ -320,34 +320,34 @@ msgid "plugins.generic.educativeGate.checklist.items"
 msgstr "<li>Naskah ditulis dalam bahasa Inggris (judul, abstrak, kata kunci, dan isi).</li><li>Minimal satu penulis berafiliasi di institusi luar Indonesia, dan negara, afiliasi, serta email institusinya diisi.</li><li>Sitasi dan daftar referensi dibuat dengan aplikasi manajemen referensi (Mendeley, Zotero, atau EndNote) dan naskah diunggah dalam format .docx. Panduan: <a href=\"https://www.zotero.org/support/word_processor_plugin_usage\">Zotero</a>, <a href=\"https://www.mendeley.com/guides/mendeley-cite\">Mendeley Cite</a>.</li>"
 
 msgid "plugins.generic.educativeGate.email.revise.subject"
-msgstr "[{$journalName}] Your submission #{$submissionId} needs revision before review"
+msgstr "[{$journalName}] Naskah #{$submissionId} perlu direvisi sebelum ditelaah"
 
 msgid "plugins.generic.educativeGate.email.revise.body"
-msgstr "Dear {$authorName},\n\nThank you for submitting \"{$submissionTitle}\" to {$journalName}. Before it can be sent for peer review, our initial screening found the following points that need attention:\n\n{$reasons}\n\nPlease upload a revised manuscript that addresses these points. The screening is run again automatically when the revised file is uploaded.\n\nKind regards,\n{$editorialContactSignature}\n{$journalUrl}"
+msgstr "Yth. {$authorName},\n\nTerima kasih telah mengirimkan naskah \"{$submissionTitle}\" ke {$journalName}. Sebelum naskah dikirim ke penelaah, penyaringan awal kami menemukan beberapa hal yang perlu diperbaiki:\n\n{$reasons}\n\nMohon unggah naskah revisi yang telah memperbaiki hal-hal tersebut. Editor akan menyaring ulang naskah revisi Anda.\n\nSalam hormat,\n{$editorialContactSignature}\n{$journalUrl}"
 
 msgid "plugins.generic.educativeGate.email.fail.subject"
-msgstr "[{$journalName}] Your submission #{$submissionId} does not meet the submission requirements"
+msgstr "[{$journalName}] Naskah #{$submissionId} belum memenuhi persyaratan pengiriman"
 
 msgid "plugins.generic.educativeGate.email.fail.body"
-msgstr "Dear {$authorName},\n\nThank you for submitting \"{$submissionTitle}\" to {$journalName}. Unfortunately the manuscript does not meet the journal's basic submission requirements:\n\n{$reasons}\n\nThe journal requires manuscripts in English, written together with at least one co-author from outside Indonesia, with citations made in a reference manager (Mendeley, Zotero or EndNote). You are welcome to submit again once these requirements are met.\n\nKind regards,\n{$editorialContactSignature}\n{$journalUrl}"
+msgstr "Yth. {$authorName},\n\nTerima kasih telah mengirimkan naskah \"{$submissionTitle}\" ke {$journalName}. Mohon maaf, naskah ini belum memenuhi persyaratan dasar pengiriman jurnal:\n\n{$reasons}\n\nJurnal mensyaratkan naskah berbahasa Inggris, ditulis bersama sedikitnya satu penulis dari luar Indonesia, dengan sitasi yang dibuat menggunakan aplikasi manajemen referensi (Mendeley, Zotero, atau EndNote). Silakan mengirim kembali setelah persyaratan tersebut terpenuhi.\n\nSalam hormat,\n{$editorialContactSignature}\n{$journalUrl}"
 
 msgid "plugins.generic.educativeGate.email.reason.language"
-msgstr "Language: only {$percent}% of the text is in English. Translate every part of the manuscript, including the abstract, into English and remove any Indonesian abstract."
+msgstr "Bahasa: hanya {$percent}% teks yang berbahasa Inggris. Terjemahkan seluruh bagian naskah, termasuk abstrak, ke bahasa Inggris dan hapus abstrak berbahasa Indonesia."
 
 msgid "plugins.generic.educativeGate.email.reason.language.manual"
-msgstr "Language: we could not read the manuscript text. Please upload the manuscript as a .docx file."
+msgstr "Bahasa: isi naskah tidak dapat kami baca. Mohon unggah naskah dalam format .docx."
 
 msgid "plugins.generic.educativeGate.email.reason.authors"
-msgstr "Co-authors: the journal requires at least {$min} co-author from another country with consistent data (country, affiliation and institutional e-mail). Found: {$count}. Please complete or correct the contributor details."
+msgstr "Penulis pendamping: jurnal mensyaratkan sedikitnya {$min} penulis dari negara lain dengan data yang konsisten (negara, afiliasi, dan e-mail institusi). Ditemukan: {$count}. Mohon lengkapi atau perbaiki data kontributor."
 
 msgid "plugins.generic.educativeGate.email.reason.references"
-msgstr "Citations: only {$percent}% of the in-text citations were inserted with a reference manager. Insert all citations and the reference list with Mendeley, Zotero or EndNote instead of typing them."
+msgstr "Sitasi: hanya {$percent}% sitasi dalam teks yang dibuat dengan aplikasi manajemen referensi. Sisipkan semua sitasi dan daftar pustaka dengan Mendeley, Zotero, atau EndNote, jangan diketik manual."
 
 msgid "plugins.generic.educativeGate.email.reason.references.manual"
-msgstr "Citations: the reference-manager citations can only be verified in a .docx file. Please upload the manuscript as .docx with the citation fields kept (do not convert them to plain text)."
+msgstr "Sitasi: sitasi dari aplikasi manajemen referensi hanya dapat diperiksa pada file .docx. Mohon unggah naskah dalam format .docx dengan field sitasi tetap aktif (jangan diubah menjadi teks biasa)."
 
 msgid "plugins.generic.educativeGate.email.reason.anonymity"
-msgstr "Blind review: author names appear in the manuscript or in the file properties ({$names}). Remove them, including from File → Info → Properties."
+msgstr "Telaah buta: nama penulis muncul di naskah atau di properti file ({$names}). Hapus nama tersebut, termasuk dari File → Info → Properties."
 
 msgid "plugins.generic.educativeGate.settings.description"
 msgstr "Aturan ini dipakai untuk setiap naskah baru. EducativeGate hanya memberi rekomendasi; editor yang memutuskan."
@@ -588,10 +588,10 @@ msgid "plugins.generic.educativeGate.checkName.authorFormat"
 msgstr "Nama dan afiliasi penulis"
 
 msgid "plugins.generic.educativeGate.checkName.keywords"
-msgstr "Kata kunci (3–5, dipisah ;)"
+msgstr "Kata kunci (jumlah, dipisah ;)"
 
 msgid "plugins.generic.educativeGate.checkName.referenceList"
-msgstr "Daftar referensi (min. 25, DOI, APA 7th)"
+msgstr "Daftar referensi (jumlah, DOI, APA 7th)"
 
 msgid "plugins.generic.educativeGate.checkName.content"
 msgstr "Isi Introduction dan Methods"
@@ -660,19 +660,19 @@ msgid "plugins.generic.educativeGate.section.acknowledgment"
 msgstr "Acknowledgment"
 
 msgid "plugins.generic.educativeGate.email.reason.authorFormat"
-msgstr "Author details: write each author's full name without academic titles and state the country in every affiliation, as required by the Author Guidelines."
+msgstr "Data penulis: tulis nama lengkap setiap penulis tanpa gelar akademik dan cantumkan negara pada setiap afiliasi, sesuai Pedoman Penulis."
 
 msgid "plugins.generic.educativeGate.email.reason.abstractLength"
-msgstr "Abstract: the abstract must be {$min}–{$max} words and contain no citations (it has {$words} words)."
+msgstr "Abstrak: abstrak harus {$min}–{$max} kata dan tanpa sitasi (saat ini {$words} kata)."
 
 msgid "plugins.generic.educativeGate.email.reason.keywords"
-msgstr "Keywords: give 3–5 keywords separated by semicolons (;), not commas."
+msgstr "Kata kunci: tulis kata kunci sejumlah yang diminta Pedoman Penulis, dipisahkan titik koma (;), bukan koma."
 
 msgid "plugins.generic.educativeGate.email.reason.referenceList"
-msgstr "References: cite at least {$min} references (you have {$count}), give DOIs where available and use APA 7th style (Mendeley is recommended)."
+msgstr "Referensi: gunakan sedikitnya {$min} referensi (saat ini {$count}), cantumkan DOI bila tersedia, dan gunakan gaya APA edisi ke-7 (disarankan memakai Mendeley)."
 
 msgid "plugins.generic.educativeGate.email.reason.template"
-msgstr "Structure: use the journal's sections — Introduction, Materials and Methods, Results and Discussion, Conclusions, References — as in the article template."
+msgstr "Struktur: gunakan bagian-bagian sesuai jurnal (Introduction, Materials and Methods, Results and Discussion, Conclusions, References) seperti pada templat artikel."
 
 msgid "plugins.generic.educativeGate.settings.guidelines"
 msgstr "Pedoman penulis (Author Guidelines)"
@@ -816,10 +816,10 @@ msgid "plugins.generic.educativeGate.stage.discuss.missing"
 msgstr "Add discussion tidak tersedia. Tugaskan editor di tahap Submission terlebih dahulu, lalu muat ulang halaman."
 
 msgid "plugins.generic.educativeGate.discussion.subject"
-msgstr "Initial screening (EducativeGate): please upload a revised manuscript"
+msgstr "Penyaringan awal (EducativeGate): mohon unggah naskah revisi"
 
 msgid "plugins.generic.educativeGate.discussion.body"
-msgstr "Dear {$authorName},\n\nThank you for submitting \"{$submissionTitle}\" to {$journalName}. Before it can be sent for peer review, our initial screening found the following points that need attention:\n\n{$reasons}\n\nPlease reply to this discussion and attach the revised manuscript (.docx). If the contributor details need correcting (for example the co-author's country, affiliation or institutional e-mail), please tell us in your reply.\n\nKind regards,\n{$editorialContactSignature}"
+msgstr "Yth. {$authorName},\n\nTerima kasih telah mengirimkan naskah \"{$submissionTitle}\" ke {$journalName}. Sebelum naskah dikirim ke penelaah, penyaringan awal kami menemukan beberapa hal yang perlu diperbaiki:\n\n{$reasons}\n\nMohon balas diskusi ini dengan melampirkan naskah revisi (.docx). Bila data kontributor perlu diperbaiki (misalnya negara, afiliasi, atau e-mail institusi penulis pendamping), mohon sampaikan dalam balasan Anda.\n\nSalam hormat,\n{$editorialContactSignature}"
 
 msgid "plugins.generic.educativeGate.log.discussion"
 msgstr "EducativeGate: editor meminta revisi kepada penulis lewat diskusi ({$status})."
@@ -873,10 +873,10 @@ msgid "plugins.generic.educativeGate.stage.discuss.docxHint"
 msgstr "Naskah tidak dikirim dalam format Word (misalnya PDF), sehingga bahasa dan sitasinya tidak bisa diperiksa. Membuka diskusi yang meminta penulis mengunggah naskah dalam format .docx, beserta poin lain yang perlu diperbaiki."
 
 msgid "plugins.generic.educativeGate.discussion.subjectDocx"
-msgstr "Initial screening (EducativeGate): please upload the manuscript as a .docx file"
+msgstr "Penyaringan awal (EducativeGate): mohon unggah naskah dalam format .docx"
 
 msgid "plugins.generic.educativeGate.email.reason.docx"
-msgstr "Manuscript file: you uploaded a {$fileType} file, which we cannot check. Please upload the manuscript as a Word (.docx) file, keeping the citations inserted with Mendeley, Zotero or EndNote (do not convert them to plain text)."
+msgstr "File naskah: Anda mengunggah file {$fileType} yang tidak dapat kami periksa. Mohon unggah naskah dalam format Word (.docx), dengan sitasi dari Mendeley, Zotero, atau EndNote tetap aktif (jangan diubah menjadi teks biasa)."
 
 msgid "plugins.generic.educativeGate.status.ignored"
 msgstr "Diabaikan"
@@ -915,7 +915,7 @@ msgid "plugins.generic.educativeGate.issue.authorNotInMetadata"
 msgstr "{$name}: tertulis di naskah tetapi belum ada di Contributors."
 
 msgid "plugins.generic.educativeGate.email.reason.authorMatch"
-msgstr "Contributors: the manuscript lists {$file} author(s), but only {$metadata} are entered in the submission metadata. Add every author under Contributors (name, country, affiliation with country and institutional e-mail), in the same order as in the manuscript."
+msgstr "Kontributor: data penulis di metadata naskah tidak sesuai dengan naskah ({$file} penulis di naskah, {$metadata} di Contributors). Masukkan setiap penulis di Contributors (nama, negara, afiliasi beserta negara, dan e-mail institusi), dengan urutan dan negara yang sama seperti di naskah."
 
 msgid "plugins.generic.educativeGate.settings.orcidRequired"
 msgstr "Wajib ORCID"
@@ -934,3 +934,30 @@ msgstr "{$name}: ORCID belum diisi di Contributors."
 
 msgid "plugins.generic.educativeGate.issue.orcidInvalid"
 msgstr "{$name}: ORCID tidak valid."
+
+msgid "plugins.generic.educativeGate.check.references.noManager"
+msgstr "Tidak satu pun dari {$total} sitasi dibuat dengan aplikasi referensi yang diterima ({$accepted}): {$manual} diketik manual, {$other} dari aplikasi lain."
+
+msgid "plugins.generic.educativeGate.check.authorMatch.countryDiffers"
+msgstr "Penulisnya sesuai, tetapi {$countries} negara berbeda antara naskah dan Contributors."
+
+msgid "plugins.generic.educativeGate.issue.countryNotInMetadata"
+msgstr "{$name}: di naskah negaranya {$file}, tetapi negara di Contributors belum diisi."
+
+msgid "plugins.generic.educativeGate.issue.countryMismatch"
+msgstr "{$name}: negara di naskah {$file}, di Contributors {$metadata}."
+
+msgid "plugins.generic.educativeGate.settings.messageLanguage"
+msgstr "Bahasa pesan untuk penulis (e-mail dan diskusi)"
+
+msgid "plugins.generic.educativeGate.settings.messageLanguage.auto"
+msgstr "Otomatis: bahasa Indonesia untuk penulis korespondensi dari Indonesia, bahasa Inggris untuk lainnya"
+
+msgid "plugins.generic.educativeGate.settings.messageLanguage.en_US"
+msgstr "Selalu bahasa Inggris"
+
+msgid "plugins.generic.educativeGate.settings.messageLanguage.id_ID"
+msgstr "Selalu bahasa Indonesia"
+
+msgid "plugins.generic.educativeGate.settings.emails.default"
+msgstr "Kosongkan kolom untuk memakai teks bawaan dalam bahasa penulis. Teks yang ditulis di sini dikirim apa adanya untuk semua bahasa."

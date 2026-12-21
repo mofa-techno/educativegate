@@ -53,7 +53,7 @@
 						{* A failed check the assigned editor may ignore (it then no longer affects the label). *}
 						{if $step.ignorable && $educativeGateStageCanRun}<form method="post" class="educativegate-ignore" action="{url router=$smarty.const.ROUTE_PAGE page="educativegate" op="ignoreCheck" submissionId=$educativeGateStageSubmissionId}" onsubmit="return confirm(this.getAttribute('data-confirm'));" data-confirm="{translate|escape key="plugins.generic.educativeGate.action.ignoreCheck.confirm"}">{csrf}<input type="hidden" name="check" value="{$step.key|escape}"><button type="submit" class="pkp_button educativegate-ignore__button">{translate key="plugins.generic.educativeGate.action.ignoreCheck"}</button></form>{/if}
 					</td>
-					<td class="educativegate-stage__summary">{if $step.status}{if $step.items}<ul class="educativegate-items">{foreach from=$step.items item=line}<li>{$line|escape}</li>{/foreach}</ul>{else}{$step.summary|escape}{/if}{/if}{if $step.ignoredNote}<div class="educativegate-muted educativegate-ignored-note">{$step.ignoredNote|escape}{if $educativeGateStageCanRun} <form method="post" class="educativegate-ignore" action="{url router=$smarty.const.ROUTE_PAGE page="educativegate" op="ignoreCheck" submissionId=$educativeGateStageSubmissionId}">{csrf}<input type="hidden" name="check" value="{$step.key|escape}"><input type="hidden" name="undo" value="1"><button type="submit" class="pkp_button educativegate-ignore__button">{translate key="plugins.generic.educativeGate.action.unignoreCheck"}</button></form>{/if}</div>{/if}</td>
+					<td class="educativegate-stage__summary">{if $step.status}{if $step.items}<ul class="educativegate-items">{foreach from=$step.items item=it}<li class="educativegate-item" data-check="{$it.key|escape}"><span class="educativegate-item__head"><strong>{$it.name|escape}</strong> <span class="{$it.badge}">{$it.statusLabel|escape}</span></span>{if $it.issues}<ul class="educativegate-item__points">{foreach from=$it.issues item=point}<li>{$point|escape}</li>{/foreach}</ul>{elseif $it.text}<div class="educativegate-item__text">{$it.text|escape}</div>{/if}{if $it.ignorable && $educativeGateStageCanRun}<form method="post" class="educativegate-ignore" action="{url router=$smarty.const.ROUTE_PAGE page="educativegate" op="ignoreCheck" submissionId=$educativeGateStageSubmissionId}" onsubmit="return confirm(this.getAttribute('data-confirm'));" data-confirm="{translate|escape key="plugins.generic.educativeGate.action.ignoreCheck.confirm"}">{csrf}<input type="hidden" name="check" value="{$it.key|escape}"><button type="submit" class="pkp_button educativegate-ignore__button">{translate key="plugins.generic.educativeGate.action.ignoreCheck"}</button></form>{/if}{if $it.ignoredNote}<div class="educativegate-muted educativegate-ignored-note">{$it.ignoredNote|escape}{if $educativeGateStageCanRun} <form method="post" class="educativegate-ignore" action="{url router=$smarty.const.ROUTE_PAGE page="educativegate" op="ignoreCheck" submissionId=$educativeGateStageSubmissionId}">{csrf}<input type="hidden" name="check" value="{$it.key|escape}"><input type="hidden" name="undo" value="1"><button type="submit" class="pkp_button educativegate-ignore__button">{translate key="plugins.generic.educativeGate.action.unignoreCheck"}</button></form>{/if}</div>{/if}</li>{/foreach}</ul>{else}{$step.summary|escape}{/if}{/if}{if $step.ignoredNote}<div class="educativegate-muted educativegate-ignored-note">{$step.ignoredNote|escape}{if $educativeGateStageCanRun} <form method="post" class="educativegate-ignore" action="{url router=$smarty.const.ROUTE_PAGE page="educativegate" op="ignoreCheck" submissionId=$educativeGateStageSubmissionId}">{csrf}<input type="hidden" name="check" value="{$step.key|escape}"><input type="hidden" name="undo" value="1"><button type="submit" class="pkp_button educativegate-ignore__button">{translate key="plugins.generic.educativeGate.action.unignoreCheck"}</button></form>{/if}</div>{/if}</td>
 				</tr>
 			{/foreach}
 		</tbody>
@@ -220,7 +220,15 @@
 		row.find('.educativegate-stage__badge').html(data.statusLabel ? badge(data.status, data.statusLabel) : '');
 		var cell = row.find('.educativegate-stage__summary');
 		if (data.items && data.items.length) {ldelim}
-			cell.html('<ul class="educativegate-items">' + $.map(data.items, function (l) {ldelim} return '<li>' + esc(l) + '</li>'; {rdelim}).join('') + '</ul>');
+			// One item per additional check: name and status, then one line per point.
+			cell.html('<ul class="educativegate-items">' + $.map(data.items, function (it) {ldelim}
+				var body = it.issues && it.issues.length
+					? '<ul class="educativegate-item__points">' + $.map(it.issues, function (p) {ldelim} return '<li>' + esc(p) + '</li>'; {rdelim}).join('') + '</ul>'
+					: (it.text ? '<div class="educativegate-item__text">' + esc(it.text) + '</div>' : '');
+				var note = it.ignoredNote ? '<div class="educativegate-muted educativegate-ignored-note">' + esc(it.ignoredNote) + '</div>' : '';
+				return '<li class="educativegate-item" data-check="' + esc(it.key) + '"><span class="educativegate-item__head"><strong>' + esc(it.name) + '</strong> '
+					+ badge(it.status, it.statusLabel) + '</span>' + body + note + '</li>';
+			{rdelim}).join('') + '</ul>');
 		{rdelim} else {ldelim}
 			cell.text(data.summary || '');
 		{rdelim}
@@ -343,12 +351,17 @@
 		var discussHint = root.find('.educativegate-stage__discuss-hint');
 		discussBtn.text(discussBtn.data(data.needsDocx ? 'label-docx' : 'label'));
 		discussHint.text(discussHint.data(data.needsDocx ? 'hint-docx' : 'hint'));
-		// Failed checks of this run: offer "Ignore" next to them.
+		// Checks of this run that hold the label back: offer "Ignore" next to them
+		// (in the row of a main check, or in its item under Additional checks).
 		root.find('.educativegate-stage__steps .educativegate-ignore').remove();
 		$.each(data.ignorable || [], function (n, key) {ldelim}
 			var form = root.find('.educativegate-stage__ignore-template form').first().clone();
 			form.find('input[name=check]').val(key);
-			root.find('.educativegate-stage__steps tr[data-step="' + key + '"] .educativegate-col-status').append(form);
+			var target = root.find('.educativegate-stage__steps tr[data-step="' + key + '"] .educativegate-col-status');
+			if (!target.length) {ldelim}
+				target = root.find('.educativegate-stage__steps li[data-check="' + key + '"]');
+			{rdelim}
+			target.first().append(form);
 		{rdelim});
 		if (data.status === 'revise') {ldelim}
 			email.find('.educativegate-stage__email-state').text('');

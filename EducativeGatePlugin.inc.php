@@ -208,18 +208,24 @@ class EducativeGatePlugin extends GenericPlugin {
 	 *
 	 * @return string[]
 	 */
-	public static function issueTexts(array $check) {
+	public static function issueTexts(array $check, $locale = null) {
 		$out = array();
 		$issues = isset($check['details']['issues']) ? (array) $check['details']['issues'] : array();
 		foreach ($issues as $issue) {
 			if (!isset($issue['key'])) {
 				continue;
 			}
-			$name = isset($issue['name']) ? (string) $issue['name'] : '';
-			if ($issue['key'] === 'sectionMissing') {
-				$name = __('plugins.generic.educativeGate.section.' . $name);
+			$params = array();
+			foreach ($issue as $k => $v) {
+				if ($k !== 'key' && is_scalar($v)) {
+					$params[$k] = (string) $v;
+				}
 			}
-			$out[] = __('plugins.generic.educativeGate.issue.' . $issue['key'], array('name' => $name));
+			$params['name'] = isset($params['name']) ? $params['name'] : '';
+			if ($issue['key'] === 'sectionMissing') {
+				$params['name'] = __('plugins.generic.educativeGate.section.' . $params['name'], array(), $locale);
+			}
+			$out[] = __('plugins.generic.educativeGate.issue.' . $issue['key'], $params, $locale);
 		}
 		return $out;
 	}
@@ -423,7 +429,7 @@ class EducativeGatePlugin extends GenericPlugin {
 			$context = Application::getContextDAO()->getById($submission->getData('contextId'));
 			require_once(__DIR__ . '/classes/EducativeGateMailer.inc.php');
 			$mailer = new EducativeGateMailer();
-			$message = $mailer->composeDiscussion($submission, $context, $report['details']);
+			$message = $mailer->composeDiscussion($submission, $context, $report['details'], $this->getSettings($context->getId()));
 			$form->setData('subject', $message['subject']);
 			$form->setData('comment', $mailer->toHtml($message['body']));
 
@@ -830,7 +836,7 @@ class EducativeGatePlugin extends GenericPlugin {
 				'summary' => __('plugins.generic.educativeGate.stage.done.' . $report['status']),
 				'comparison' => !empty($report['comparison']) ? $this->comparisonSummary($report['comparison']) : '',
 				'needsDocx' => self::needsDocx($report),
-				'ignorable' => self::ignorableKeys($report, EducativeGateEngine::CORE_CHECKS),
+				'ignorable' => self::ignorableKeys($report, array_column($report['checks'], 'key')),
 			);
 		}
 
@@ -882,8 +888,20 @@ class EducativeGatePlugin extends GenericPlugin {
 	public function summarizeExtra(array $checks) {
 		$lines = array();
 		$worst = CheckResult::PASS;
+		$items = array();
 		foreach ($this->presentChecks($checks) as $row) {
-			$lines[] = $row['name'] . ': ' . ($row['issues'] ? implode('; ', $row['issues']) : $row['summary']);
+			$lines[] = $row['name'] . ': ' . ($row['issues'] ? implode(' ', $row['issues']) : $row['summary']);
+			// One item per check: its name and status, then one line per point.
+			$items[] = array_merge(array(
+				'key' => $row['key'],
+				'name' => $row['name'],
+				'status' => $row['status'],
+				'statusLabel' => $row['statusLabel'],
+				'text' => $row['issues'] ? '' : $row['summary'],
+				'issues' => $row['issues'],
+				'ignorable' => $row['ignorable'],
+				'ignoredNote' => $row['ignoredNote'],
+			), self::stepLook($row['status']));
 			if ($row['affectsDecision'] && $row['status'] === CheckResult::REVISE) {
 				$worst = CheckResult::REVISE;
 			} elseif ($worst === CheckResult::PASS && $row['status'] === CheckResult::INFO) {
@@ -895,8 +913,8 @@ class EducativeGatePlugin extends GenericPlugin {
 			'status' => $status,
 			'statusLabel' => __('plugins.generic.educativeGate.status.' . $status),
 			'summary' => $lines ? implode(' · ', $lines) : __('plugins.generic.educativeGate.stage.extra.none'),
-			// One line per check, shown as a list.
-			'items' => $lines,
+			// One item per check, shown as a list (see submissionStage.tpl).
+			'items' => $items,
 		);
 	}
 
@@ -1149,7 +1167,8 @@ class EducativeGatePlugin extends GenericPlugin {
 				// An ignored check is shown as "Ignored"; its result stays visible.
 				'status' => $ignored ? 'ignored' : $c['status'],
 				'statusLabel' => __('plugins.generic.educativeGate.status.' . ($ignored ? 'ignored' : $c['status'])),
-				'ignorable' => !$ignored && $c['status'] === CheckResult::FAIL && !empty($c['affectsDecision']),
+				// Red and orange results that count for the label can be ignored by the editor.
+				'ignorable' => !$ignored && in_array($c['status'], array(CheckResult::FAIL, CheckResult::REVISE, CheckResult::MANUAL), true) && !empty($c['affectsDecision']),
 				'ignoredNote' => $ignored ? __('plugins.generic.educativeGate.report.ignoredBy', array(
 					'name' => isset($ignored['by']) ? (string) $ignored['by'] : '',
 					'date' => isset($ignored['date']) ? (string) $ignored['date'] : '',

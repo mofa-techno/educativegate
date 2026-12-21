@@ -52,12 +52,15 @@ class EducativeGateSettingsForm extends Form {
 	public function initData() {
 		$this->_data = $this->plugin->getSettings($this->contextId);
 		$this->_data['orcidRequired'] = EducativeGateSettings::orcidMode($this->_data);
+		// Empty e-mail fields = the default text, in the author's language
+		// (see "Language of the messages"). Old saved copies of the default text count as empty.
+		require_once(dirname(__FILE__) . '/classes/EducativeGateMailer.inc.php');
 		foreach (array('Revise', 'Fail') as $kind) {
-			if ($this->_data['email' . $kind . 'Subject'] === '') {
-				$this->_data['email' . $kind . 'Subject'] = __('plugins.generic.educativeGate.email.' . strtolower($kind) . '.subject');
-			}
-			if ($this->_data['email' . $kind . 'Body'] === '') {
-				$this->_data['email' . $kind . 'Body'] = __('plugins.generic.educativeGate.email.' . strtolower($kind) . '.body');
+			foreach (array('Subject', 'Body') as $part) {
+				$name = 'email' . $kind . $part;
+				if (EducativeGateMailer::isDefaultText((string) $this->_data[$name], 'email.' . strtolower($kind) . '.' . strtolower($part))) {
+					$this->_data[$name] = '';
+				}
 			}
 		}
 	}
@@ -71,6 +74,11 @@ class EducativeGateSettingsForm extends Form {
 		$templateMgr->assign(array(
 			'pluginName' => $this->plugin->getName(),
 			'countries' => $this->countryOptions(),
+			'messageLanguageOptions' => array(
+				'auto' => __('plugins.generic.educativeGate.settings.messageLanguage.auto'),
+				'en_US' => __('plugins.generic.educativeGate.settings.messageLanguage.en_US'),
+				'id_ID' => __('plugins.generic.educativeGate.settings.messageLanguage.id_ID'),
+			),
 			'orcidOptions' => array(
 				'none' => __('plugins.generic.educativeGate.settings.orcidRequired.none'),
 				'foreign' => __('plugins.generic.educativeGate.settings.orcidRequired.foreign'),
@@ -86,6 +94,13 @@ class EducativeGateSettingsForm extends Form {
 			$value = $this->getData($name);
 			if ($name === 'homeCountry') {
 				$value = strtoupper(trim((string) $value));
+			}
+			if ($name === 'messageLanguage' && !in_array($value, array('auto', 'en_US', 'id_ID'), true)) {
+				$value = 'auto';
+			}
+			if (preg_match('/^email(Revise|Fail)(Subject|Body)$/', $name, $mm)
+				&& EducativeGateMailer::isDefaultText((string) $value, 'email.' . strtolower($mm[1]) . '.' . strtolower($mm[2]))) {
+				$value = '';
 			}
 			if ($name === 'orcidRequired' && !in_array($value, EducativeGateSettings::ORCID_MODES, true)) {
 				$value = 'none';

@@ -14,6 +14,7 @@ import('lib.pkp.classes.submission.SubmissionFile'); // SUBMISSION_FILE_* consta
 use EducativeGate\checks\Manuscript;
 use EducativeGate\docx\DocxParser;
 use EducativeGate\docx\DocParser;
+use EducativeGate\pdf\PdfParser;
 use Illuminate\Database\Capsule\Manager as Capsule;
 
 class EducativeGateDataCollector {
@@ -155,35 +156,28 @@ class EducativeGateDataCollector {
 	}
 
 	/**
-	 * Text of a PDF via poppler's pdftotext, when the server has it.
-	 * Used only for the language check; PDFs keep no citation field codes.
+	 * Paragraphs of a PDF: poppler's pdftotext when the server has it, otherwise
+	 * (or when it gives no text) EducativeGate's own PDF reader in PHP.
+	 * PDFs keep no citation field codes, so they serve the language, author
+	 * and length checks only.
 	 */
 	protected function pdfParagraphs($path) {
+		$text = '';
 		$disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
-		if (!function_exists('shell_exec') || in_array('shell_exec', $disabled, true)) {
-			return array();
-		}
-		$bin = trim((string) @shell_exec('command -v pdftotext 2>/dev/null'));
-		if ($bin === '') {
-			return array();
-		}
-		$text = (string) @shell_exec(escapeshellarg($bin) . ' -q -enc UTF-8 ' . escapeshellarg($path) . ' - 2>/dev/null');
-		$paragraphs = array();
-		foreach (preg_split('/\n\s*\n/u', $text) ?: array() as $block) {
-			$t = trim((string) preg_replace('/\s+/u', ' ', $block));
-			if ($t !== '') {
-				// Keep the lines too: the author block of a PDF is one block of lines.
-				$lines = array();
-				foreach (preg_split('/\n/u', $block) ?: array() as $line) {
-					$line = trim((string) preg_replace('/\s+/u', ' ', $line));
-					if ($line !== '') {
-						$lines[] = $line;
-					}
-				}
-				$paragraphs[] = array('text' => $t, 'manualText' => $t, 'style' => '', 'lines' => $lines);
+		if (function_exists('shell_exec') && !in_array('shell_exec', $disabled, true)) {
+			$bin = trim((string) @shell_exec('command -v pdftotext 2>/dev/null'));
+			if ($bin !== '') {
+				$text = (string) @shell_exec(escapeshellarg($bin) . ' -q -enc UTF-8 ' . escapeshellarg($path) . ' - 2>/dev/null');
 			}
 		}
-		return $paragraphs;
+		if (trim($text) === '') {
+			try {
+				$text = PdfParser::extractText($path);
+			} catch (Throwable $e) {
+				$text = '';
+			}
+		}
+		return PdfParser::paragraphs($text);
 	}
 
 	/**

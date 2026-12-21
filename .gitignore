@@ -1,3 +1,4 @@
 .ftpquota
 .ftp-deploy-sync-state.json
 build.json
+dist/

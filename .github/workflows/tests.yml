@@ -1,0 +1,28 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # OJS 3.3 runs on PHP 7.3 and newer.
+        php: ['7.3', '7.4', '8.1', '8.2']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: zip, xmlreader, mbstring
+          coverage: none
+
+      - name: Syntax of every PHP file
+        run: find . -name '*.php' -not -path './tests/fixtures/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Tests
+        run: php tests/run.php

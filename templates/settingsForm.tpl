@@ -110,6 +110,10 @@
 
 	{fbvFormArea id="educativeGateEmails" title="plugins.generic.educativeGate.settings.emails"}
 		<p>{translate key="plugins.generic.educativeGate.settings.emails.description"}</p>
+		{fbvFormSection}
+			{fbvElement type="select" id="messageLanguage" from=$messageLanguageOptions selected=$messageLanguage translate=false label="plugins.generic.educativeGate.settings.messageLanguage" size=$fbvStyles.size.LARGE}
+		{/fbvFormSection}
+		<p class="description">{translate key="plugins.generic.educativeGate.settings.emails.default"}</p>
 		{fbvFormSection title="plugins.generic.educativeGate.status.revise"}
 			{fbvElement type="text" id="emailReviseSubject" value=$emailReviseSubject label="plugins.generic.educativeGate.settings.emailSubject"}
 			{fbvElement type="textarea" id="emailReviseBody" value=$emailReviseBody label="plugins.generic.educativeGate.settings.emailBody" rich=false}

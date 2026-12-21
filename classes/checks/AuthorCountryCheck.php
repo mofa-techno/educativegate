@@ -43,6 +43,10 @@ class AuthorCountryCheck
         'timor-leste' => 'TL', 'timor leste' => 'TL', 'east timor' => 'TL', 'myanmar' => 'MM', 'burma' => 'MM',
         'philippines' => 'PH', 'the philippines' => 'PH', 'saudi arabia' => 'SA', 'ksa' => 'SA', 'china' => 'CN',
         'p.r. china' => 'CN', 'pr china' => 'CN', "people's republic of china" => 'CN',
+        // Indonesian names (not those that are also language names, e.g. "Bahasa Inggris")
+        'amerika serikat' => 'US', 'korea selatan' => 'KR', 'tiongkok' => 'CN', 'filipina' => 'PH',
+        'arab saudi' => 'SA', 'mesir' => 'EG', 'selandia baru' => 'NZ', 'singapura' => 'SG', 'kamboja' => 'KH',
+        'uni emirat arab' => 'AE',
     ];
 
     /** Words that mark a line of the author block as an affiliation */
@@ -261,6 +265,30 @@ class AuthorCountryCheck
     private const DEGREE = '/^(ph\.?d|ed\.?d|m\.?(pd|ed|a|sc|si|hum|kom|ag|psi|m|t|phil|kes)|s\.?(pd|si|ag|e|h|kom|psi|hum|s|t|sos|kep)'
         . '|b\.?(a|sc|ed)|mba|lc|dr|drs|dra|ir)\.?,?$/iu';
 
+    /** Lower-case words that can be part of a name */
+    private const NAME_PARTICLES = [
+        'bin', 'binti', 'bt', 'van', 'von', 'der', 'den', 'de', 'del', 'della', 'da', 'das', 'dos', 'do', 'du', 'di',
+        'la', 'le', 'al', 'el', 'ibn', 'abu', 'y', 'e', 'ter', 'ten', "d'", 'st',
+    ];
+
+    /** Is the line after $lineNo (or the one after it) an affiliation or an e-mail address? */
+    private static function affiliationFollows(array $lines, int $lineNo, array $lookup): bool
+    {
+        foreach ([$lineNo + 1, $lineNo + 2] as $n) {
+            if (!isset($lines[$n])) {
+                return false;
+            }
+            [, $text] = self::splitMarker($lines[$n]);
+            if (strpos($text, '@') !== false || self::looksInstitution($text) || self::countryIn($text, $lookup) !== null) {
+                return true;
+            }
+            if ($n === $lineNo + 1 && trim($text) !== '' && !preg_match('/^\(?\s*(orcid|https?:)/iu', $text)) {
+                return false;
+            }
+        }
+        return false;
+    }
+
     /** Words that never belong to a person's name: a line with one of them is not a list of authors. */
     private const NOT_NAME_WORDS = [
         'author', 'authors', 'corresponding', 'correspondence', 'penulis', 'korespondensi', 'email', 'e-mail',
@@ -361,7 +389,8 @@ class AuthorCountryCheck
         $affs = [];
         $lastNames = [];
         $lastAff = null;
-        foreach (self::authorBlockLines($m) as $line) {
+        $blockLines = self::authorBlockLines($m);
+        foreach ($blockLines as $lineNo => $line) {
             if (mb_strlen($line) > 300) {
                 continue;
             }
@@ -418,6 +447,12 @@ class AuthorCountryCheck
             }
             $names = self::parseNames(self::withoutOrcid($clean));
             if (!$names) {
+                continue;
+            }
+            // One name with no comma and no affiliation number could be a short
+            // title line: keep it only when an affiliation or an e-mail follows.
+            if (count($names) === 1 && !$names[0]['markers'] && strpos($clean, ',') === false
+                && !self::affiliationFollows($blockLines, $lineNo, $lookup)) {
                 continue;
             }
             $lastNames = [];
@@ -497,6 +532,9 @@ class AuthorCountryCheck
             '⁰' => '0', '¹' => '1', '²' => '2', '³' => '3', '⁴' => '4', '⁵' => '5', '⁶' => '6', '⁷' => '7',
             '⁸' => '8', '⁹' => '9', '∗' => '*', '＊' => '*', "\u{00A0}" => ' ',
         ]);
+        // Symbol-font marks (an envelope for the corresponding author...) come out as
+        // private-use characters: drop them.
+        $line = preg_replace('/[\x{E000}-\x{F8FF}\x{F0000}-\x{FFFFD}]/u', '', $line);
         return trim(preg_replace('/\s+/u', ' ', $line));
     }
 
@@ -622,6 +660,11 @@ class AuthorCountryCheck
                 if (!preg_match('/^[\p{Lu}\p{Ll}][\p{L}\'’.-]*$/u', $w)) {
                     return [];
                 }
+                // Lower-case words: only the particles of names ("bin", "van", "de"...);
+                // "pada", "in", "of" mean a title or a sentence, not a name.
+                if (preg_match('/^\p{Ll}/u', $w) && !in_array(mb_strtolower($w), self::NAME_PARTICLES, true)) {
+                    return [];
+                }
             }
             $out[] = ['name' => $name, 'markers' => $markers];
         }
@@ -649,6 +692,22 @@ class AuthorCountryCheck
             }
         }
         return $lookup;
+    }
+
+    /**
+     * Country named in an affiliation text, with the same names and common
+     * forms as the foreign co-author check ("Vietnam", "USA", "UK", "South Korea", "Turkey"...).
+     *
+     * @param array<string,string> $countryNames ISO code => English name
+     */
+    public static function countryOfAffiliation(string $text, array $countryNames): ?string
+    {
+        static $cache = [];
+        $key = md5(implode('|', array_keys($countryNames)));
+        if (!isset($cache[$key])) {
+            $cache[$key] = self::countryLookup($countryNames);
+        }
+        return $cache[$key] ? self::countryIn($text, $cache[$key]) : null;
     }
 
     /**

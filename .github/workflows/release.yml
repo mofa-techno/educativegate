@@ -1,0 +1,44 @@
+name: Release package
+
+# When a release is published on GitHub, run the tests, build
+# educativeGate-<version>.tar.gz and attach it to the release.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          extensions: zip, xmlreader, mbstring
+          coverage: none
+
+      - name: Tests
+        run: php tests/run.php
+
+      - name: Version in version.xml matches the tag
+        run: |
+          VERSION=$(sed -n 's:.*<release>\([0-9.]*\)</release>.*:\1:p' version.xml | sed 's/\.0$//')
+          TAG="${{ github.event.release.tag_name }}"
+          if [ "v$VERSION" != "$TAG" ] && [ "$VERSION" != "$TAG" ]; then
+            echo "::warning::version.xml says $VERSION but the tag is $TAG"
+          fi
+
+      - name: Build the package
+        id: build
+        run: echo "file=$(sh tools/build-package.sh dist)" >> "$GITHUB_OUTPUT"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.build.outputs.file }}" --clobber

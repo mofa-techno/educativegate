@@ -47,7 +47,7 @@ msgid "plugins.generic.educativeGate.checkName.wordCount"
 msgstr "Manuscript length"
 
 msgid "plugins.generic.educativeGate.checkName.abstractLength"
-msgstr "Abstract (100–150 words, no citations)"
+msgstr "Abstract (length, no citations)"
 
 msgid "plugins.generic.educativeGate.checkName.scope"
 msgstr "Focus and scope"
@@ -323,7 +323,7 @@ msgid "plugins.generic.educativeGate.email.revise.subject"
 msgstr "[{$journalName}] Your submission #{$submissionId} needs revision before review"
 
 msgid "plugins.generic.educativeGate.email.revise.body"
-msgstr "Dear {$authorName},\n\nThank you for submitting \"{$submissionTitle}\" to {$journalName}. Before it can be sent for peer review, our initial screening found the following points that need attention:\n\n{$reasons}\n\nPlease upload a revised manuscript that addresses these points. The screening is run again automatically when the revised file is uploaded.\n\nKind regards,\n{$editorialContactSignature}\n{$journalUrl}"
+msgstr "Dear {$authorName},\n\nThank you for submitting \"{$submissionTitle}\" to {$journalName}. Before it can be sent for peer review, our initial screening found the following points that need attention:\n\n{$reasons}\n\nPlease upload a revised manuscript that addresses these points. The editor will screen the revised manuscript again.\n\nKind regards,\n{$editorialContactSignature}\n{$journalUrl}"
 
 msgid "plugins.generic.educativeGate.email.fail.subject"
 msgstr "[{$journalName}] Your submission #{$submissionId} does not meet the submission requirements"
@@ -588,10 +588,10 @@ msgid "plugins.generic.educativeGate.checkName.authorFormat"
 msgstr "Author names and affiliations"
 
 msgid "plugins.generic.educativeGate.checkName.keywords"
-msgstr "Keywords (3–5, separated by ;)"
+msgstr "Keywords (number, separated by ;)"
 
 msgid "plugins.generic.educativeGate.checkName.referenceList"
-msgstr "Reference list (min. 25, DOI, APA 7th)"
+msgstr "Reference list (number, DOI, APA 7th)"
 
 msgid "plugins.generic.educativeGate.checkName.content"
 msgstr "Introduction and Methods content"
@@ -666,7 +666,7 @@ msgid "plugins.generic.educativeGate.email.reason.abstractLength"
 msgstr "Abstract: the abstract must be {$min}–{$max} words and contain no citations (it has {$words} words)."
 
 msgid "plugins.generic.educativeGate.email.reason.keywords"
-msgstr "Keywords: give 3–5 keywords separated by semicolons (;), not commas."
+msgstr "Keywords: give the number of keywords required by the Author Guidelines, separated by semicolons (;), not commas."
 
 msgid "plugins.generic.educativeGate.email.reason.referenceList"
 msgstr "References: cite at least {$min} references (you have {$count}), give DOIs where available and use APA 7th style (Mendeley is recommended)."
@@ -915,7 +915,7 @@ msgid "plugins.generic.educativeGate.issue.authorNotInMetadata"
 msgstr "{$name}: written in the manuscript but not entered under Contributors."
 
 msgid "plugins.generic.educativeGate.email.reason.authorMatch"
-msgstr "Contributors: the manuscript lists {$file} author(s), but only {$metadata} are entered in the submission metadata. Add every author under Contributors (name, country, affiliation with country and institutional e-mail), in the same order as in the manuscript."
+msgstr "Contributors: the author details in the submission metadata do not match the manuscript ({$file} author(s) in the manuscript, {$metadata} under Contributors). Enter every author under Contributors (name, country, affiliation with country and institutional e-mail), in the same order and with the same country as in the manuscript."
 
 msgid "plugins.generic.educativeGate.settings.orcidRequired"
 msgstr "ORCID required"
@@ -934,3 +934,30 @@ msgstr "{$name}: no ORCID iD entered under Contributors."
 
 msgid "plugins.generic.educativeGate.issue.orcidInvalid"
 msgstr "{$name}: the ORCID iD is not valid."
+
+msgid "plugins.generic.educativeGate.check.references.noManager"
+msgstr "None of the {$total} citations was inserted with an accepted reference manager ({$accepted}): {$manual} typed by hand, {$other} from another tool."
+
+msgid "plugins.generic.educativeGate.check.authorMatch.countryDiffers"
+msgstr "The authors match, but {$countries} country/countries differ between the manuscript and Contributors."
+
+msgid "plugins.generic.educativeGate.issue.countryNotInMetadata"
+msgstr "{$name}: the manuscript gives {$file} as the country, but no country is entered under Contributors."
+
+msgid "plugins.generic.educativeGate.issue.countryMismatch"
+msgstr "{$name}: the manuscript gives {$file} as the country, Contributors gives {$metadata}."
+
+msgid "plugins.generic.educativeGate.settings.messageLanguage"
+msgstr "Language of the messages to the author (e-mail and discussion)"
+
+msgid "plugins.generic.educativeGate.settings.messageLanguage.auto"
+msgstr "Automatic: Indonesian for a corresponding author from Indonesia, English for others"
+
+msgid "plugins.generic.educativeGate.settings.messageLanguage.en_US"
+msgstr "Always English"
+
+msgid "plugins.generic.educativeGate.settings.messageLanguage.id_ID"
+msgstr "Always Indonesian"
+
+msgid "plugins.generic.educativeGate.settings.emails.default"
+msgstr "Leave a field empty to use the default text in the author's language. Text written here is sent as it is, in every language."
