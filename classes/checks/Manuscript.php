@@ -53,6 +53,9 @@ class Manuscript
     /** @var array<string,string> ISO 3166-1 alpha-2 => English country name */
     public $countryNames = [];
 
+    /** @var int Year the submission was sent (0 = unknown: the current year is used) */
+    public $submittedYear = 0;
+
     /** @var array<string,string> Footnote/endnote texts of the file, keyed "fn:ID" / "en:ID" */
     public $footnotes = [];
 
@@ -86,6 +89,20 @@ class Manuscript
     {
         $idx = $this->getReferencesIndex();
         return $idx === null ? $this->paragraphs : array_slice($this->paragraphs, 0, $idx);
+    }
+
+    /**
+     * Index of the abstract heading ("Abstract", "Abstrak", also "Abstract: ...")
+     * near the top of the file, or null. The author block is above it.
+     */
+    public function getAbstractIndex(): ?int
+    {
+        foreach (array_slice($this->paragraphs, 0, 80, true) as $i => $p) {
+            if (preg_match('/^\s*(abstract|abstrak)\b/iu', (string) $p['text'])) {
+                return $i;
+            }
+        }
+        return null;
     }
 
     /**

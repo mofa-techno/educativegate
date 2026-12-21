@@ -961,3 +961,66 @@ msgstr "Selalu bahasa Indonesia"
 
 msgid "plugins.generic.educativeGate.settings.emails.default"
 msgstr "Kosongkan kolom untuk memakai teks bawaan dalam bahasa penulis. Teks yang ditulis di sini dikirim apa adanya untuk semua bahasa."
+
+msgid "plugins.generic.educativeGate.checkName.citationMatch"
+msgstr "Sitasi vs daftar pustaka"
+
+msgid "plugins.generic.educativeGate.checkName.referenceRecency"
+msgstr "Kebaruan referensi"
+
+msgid "plugins.generic.educativeGate.settings.refRecentYears"
+msgstr "Kebaruan referensi: terbit dalam ... tahun terakhir"
+
+msgid "plugins.generic.educativeGate.settings.refRecentPercent"
+msgstr "Kebaruan referensi: minimal ...% dari daftar pustaka"
+
+msgid "plugins.generic.educativeGate.check.citationMatch.ok"
+msgstr "Semua {$citations} sitasi penulis-tahun ada di daftar pustaka, dan setiap entri daftar pustaka dikutip."
+
+msgid "plugins.generic.educativeGate.check.citationMatch.summary"
+msgstr "{$citations} sitasi, {$references} referensi: {$notListed} dikutip tetapi tidak ada di daftar pustaka, {$yearDiffers} tahunnya berbeda dengan daftar pustaka, {$notCited} ada di daftar pustaka tetapi tidak dikutip."
+
+msgid "plugins.generic.educativeGate.check.citationMatch.notApa"
+msgstr "Tidak ditemukan sitasi penulis-tahun ({$citations} sitasi, {$references} referensi): tidak dibandingkan."
+
+msgid "plugins.generic.educativeGate.check.referenceRecency.summary"
+msgstr "{$percent}% dari {$count} referensi terbit sejak {$since} (minimal {$min}%)."
+
+msgid "plugins.generic.educativeGate.check.referenceRecency.noYears"
+msgstr "Tidak ditemukan tahun terbit di daftar pustaka."
+
+msgid "plugins.generic.educativeGate.issue.citedNotListed"
+msgstr "{$name}: dikutip di teks tetapi tidak ada di daftar pustaka."
+
+msgid "plugins.generic.educativeGate.issue.citationYearDiffers"
+msgstr "{$name}: tahun di sitasi berbeda dengan di daftar pustaka."
+
+msgid "plugins.generic.educativeGate.issue.listedNotCited"
+msgstr "{$name}: ada di daftar pustaka tetapi tidak dikutip di teks."
+
+msgid "plugins.generic.educativeGate.issue.referencesOld"
+msgstr "{$name} referensi lebih lama dari periode yang disyaratkan."
+
+msgid "plugins.generic.educativeGate.email.reason.citationMatch"
+msgstr "Sitasi dan daftar pustaka: setiap sumber yang dikutip di teks harus ada di daftar pustaka dengan penulis dan tahun yang sama, dan setiap entri daftar pustaka harus dikutip di teks. Menyisipkan keduanya dengan Mendeley, Zotero, atau EndNote membuatnya selalu konsisten."
+
+msgid "plugins.generic.educativeGate.email.reason.referenceRecency"
+msgstr "Kebaruan referensi: sedikitnya {$min}% referensi harus terbit dalam {$years} tahun terakhir (sejak {$since}); saat ini {$percent}%. Ganti sumber lama dengan hasil penelitian terbaru bila memungkinkan."
+
+msgid "plugins.generic.educativeGate.newFiles.title"
+msgstr "Ada file baru sejak pemeriksaan EducativeGate terakhir"
+
+msgid "plugins.generic.educativeGate.newFiles.hint"
+msgstr "EducativeGate tidak berjalan sendiri: tekan Periksa Ulang (atau Mulai EducativeGate) untuk memeriksa file baru ini."
+
+msgid "plugins.generic.educativeGate.newFiles.where.submission"
+msgstr "Submission Files"
+
+msgid "plugins.generic.educativeGate.newFiles.where.revision"
+msgstr "Revisions"
+
+msgid "plugins.generic.educativeGate.newFiles.where.discussion"
+msgstr "diskusi (belum dipindahkan ke Submission Files)"
+
+msgid "plugins.generic.educativeGate.settings.anonymityIgnoreAuthorBlock"
+msgstr "Identitas tersembunyi: izinkan nama penulis di atas abstrak (blok penulis pada templat jurnal)"

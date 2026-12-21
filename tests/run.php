@@ -200,5 +200,28 @@ $expect('orcid none: not flagged', !in_array('orcidMissing', $keys($g->authorFor
 $m->authors[0]['orcid'] = 'https://orcid.org/0000-0002-1825-0097';
 $expect('orcid all: valid ORCID accepted', !array_intersect(['orcidMissing', 'orcidInvalid'], $keys($g->authorFormat($m, true, true, 'ID'))));
 
+// Citations vs reference list, recent references, author block and anonymity.
+$parsed = DocxParser::parseFile(__DIR__ . '/fixtures/N_citations.docx');
+$m = new Manuscript();
+$m->paragraphs = $parsed['paragraphs'];
+$m->submittedYear = 2026;
+$g = new \EducativeGate\checks\GuidelineChecks();
+$cm = $g->citationMatch($m, true)->toArray();
+$byKey = [];
+foreach ($cm['details']['issues'] as $issue) {
+    $byKey[$issue['key']][] = $issue['name'];
+}
+$expect('citationMatch: Liu (2016) cited but not listed', ($byKey['citedNotListed'] ?? []) === ['Liu, 2016']);
+$expect('citationMatch: Topping 2017 vs 2015 is a year difference', ($byKey['citationYearDiffers'] ?? []) === ['Topping, 2017 → Topping (2015)']);
+$expect('citationMatch: Zhang (2022) listed but not cited', ($byKey['listedNotCited'] ?? []) === ['Zhang (2022)']);
+$expect('citationMatch: et al., dkk., "and" and "&" citations match', $cm['status'] === 'revise' && $cm['summaryParams']['citations'] === 7);
+$rr = $g->referenceRecency($m, 10, 80, true)->toArray();
+$expect('referenceRecency: 4 of 7 since 2016 is 57.1%, below 80%', $rr['status'] === 'revise' && $rr['summaryParams']['percent'] == 57.1 && $rr['summaryParams']['since'] === 2016);
+$expect('referenceRecency: passes with a 50% minimum', $g->referenceRecency($m, 10, 50, true)->status === 'pass');
+$m->authors = [['name' => 'Rina Kusuma', 'familyName' => 'Kusuma', 'country' => 'ID', 'affiliation' => '', 'email' => '']];
+$o = new \EducativeGate\checks\OptionalChecks();
+$expect('anonymity: names in the author block are allowed', $o->anonymity($m, true, true)->status === 'pass');
+$expect('anonymity: flagged when the author block must be anonymous too', $o->anonymity($m, true, false)->status === 'revise');
+
 echo $failed ? "\n$failed test(s) failed\n" : "\nAll tests passed\n";
 exit($failed ? 1 : 0);

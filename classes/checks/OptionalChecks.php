@@ -112,12 +112,19 @@ class OptionalChecks
     /**
      * Author names must not appear in the manuscript text or the file properties.
      */
-    public function anonymity(Manuscript $m, bool $affectsDecision = true): CheckResult
+    public function anonymity(Manuscript $m, bool $affectsDecision = true, bool $ignoreAuthorBlock = true): CheckResult
     {
         if (!$m->hasFileText()) {
             return $this->skipped('anonymity');
         }
-        $body = mb_strtolower(implode("\n", array_column($m->getBodyParagraphs(), 'text')));
+        $paragraphs = $m->getBodyParagraphs();
+        // The author block above the abstract is expected when the journal's
+        // template has one: only names further on (and in the file properties) count.
+        $abstract = $ignoreAuthorBlock ? $m->getAbstractIndex() : null;
+        if ($abstract !== null) {
+            $paragraphs = array_slice($paragraphs, $abstract);
+        }
+        $body = mb_strtolower(implode("\n", array_column($paragraphs, 'text')));
         $props = mb_strtolower(implode(' | ', $m->properties));
         $hits = [];
         foreach ($m->authors as $a) {

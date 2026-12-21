@@ -42,6 +42,10 @@ class EducativeGateSettings
         'keywordsMax' => ['int', 5],
         'checkReferenceList' => ['bool', true],
         'refMinCount' => ['int', 25],
+        'checkCitationMatch' => ['bool', true],
+        'checkReferenceRecency' => ['bool', true],
+        'refRecentYears' => ['int', 10],
+        'refRecentPercent' => ['int', 80],
         'checkContent' => ['bool', true],
         'checkWordCount' => ['bool', true],
         'wordCountMin' => ['int', 4000],
@@ -52,6 +56,7 @@ class EducativeGateSettings
         'checkScope' => ['bool', true],
         'scopeTerms' => ['string', 'education, educational, teaching, teacher, learning, learner, student, school, curriculum, pedagogy, pedagogical, classroom, instruction, assessment, evaluation, literacy, higher education, university, e-learning, training, educational psychology, motivation, educational technology, digital learning, inclusive education, special needs, sustainable education, character education'],
         'checkAnonymity' => ['bool', true],
+        'anonymityIgnoreAuthorBlock' => ['bool', true],   // names above the abstract are allowed
         'checkDuplicate' => ['bool', true],
         // Workflow
         'declineWithEducativeGate' => ['bool', true],

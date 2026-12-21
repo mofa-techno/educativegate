@@ -961,3 +961,66 @@ msgstr "Always Indonesian"
 
 msgid "plugins.generic.educativeGate.settings.emails.default"
 msgstr "Leave a field empty to use the default text in the author's language. Text written here is sent as it is, in every language."
+
+msgid "plugins.generic.educativeGate.checkName.citationMatch"
+msgstr "Citations vs reference list"
+
+msgid "plugins.generic.educativeGate.checkName.referenceRecency"
+msgstr "Recent references"
+
+msgid "plugins.generic.educativeGate.settings.refRecentYears"
+msgstr "Recent references: published in the last ... years"
+
+msgid "plugins.generic.educativeGate.settings.refRecentPercent"
+msgstr "Recent references: at least ...% of the reference list"
+
+msgid "plugins.generic.educativeGate.check.citationMatch.ok"
+msgstr "All {$citations} author-year citations are in the reference list, and every entry of the list is cited."
+
+msgid "plugins.generic.educativeGate.check.citationMatch.summary"
+msgstr "{$citations} citations, {$references} references: {$notListed} cited but not in the list, {$yearDiffers} with another year in the list, {$notCited} in the list but not cited."
+
+msgid "plugins.generic.educativeGate.check.citationMatch.notApa"
+msgstr "No author-year citations found ({$citations} citations, {$references} references): not compared."
+
+msgid "plugins.generic.educativeGate.check.referenceRecency.summary"
+msgstr "{$percent}% of {$count} references were published since {$since} (at least {$min}%)."
+
+msgid "plugins.generic.educativeGate.check.referenceRecency.noYears"
+msgstr "No publication years found in the reference list."
+
+msgid "plugins.generic.educativeGate.issue.citedNotListed"
+msgstr "{$name}: cited in the text but not in the reference list."
+
+msgid "plugins.generic.educativeGate.issue.citationYearDiffers"
+msgstr "{$name}: cited with another year than in the reference list."
+
+msgid "plugins.generic.educativeGate.issue.listedNotCited"
+msgstr "{$name}: in the reference list but not cited in the text."
+
+msgid "plugins.generic.educativeGate.issue.referencesOld"
+msgstr "{$name} references are older than the required period."
+
+msgid "plugins.generic.educativeGate.email.reason.citationMatch"
+msgstr "Citations and references: every source cited in the text must be in the reference list with the same author and year, and every entry of the list must be cited in the text. Inserting both with Mendeley, Zotero or EndNote keeps them consistent."
+
+msgid "plugins.generic.educativeGate.email.reason.referenceRecency"
+msgstr "Recent references: at least {$min}% of the references must be published in the last {$years} years (since {$since}); now {$percent}%. Replace older sources with recent research where possible."
+
+msgid "plugins.generic.educativeGate.newFiles.title"
+msgstr "New file since the last EducativeGate check"
+
+msgid "plugins.generic.educativeGate.newFiles.hint"
+msgstr "EducativeGate does not run by itself: press Re-check (or Start EducativeGate) to check the new file."
+
+msgid "plugins.generic.educativeGate.newFiles.where.submission"
+msgstr "Submission Files"
+
+msgid "plugins.generic.educativeGate.newFiles.where.revision"
+msgstr "Revisions"
+
+msgid "plugins.generic.educativeGate.newFiles.where.discussion"
+msgstr "discussion (not yet in Submission Files)"
+
+msgid "plugins.generic.educativeGate.settings.anonymityIgnoreAuthorBlock"
+msgstr "Hidden identity: allow the author names above the abstract (author block of the journal template)"

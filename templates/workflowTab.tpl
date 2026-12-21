@@ -47,6 +47,7 @@
 
 			<div class="educativegate-body">
 				<p class="educativegate-muted">{translate key="plugins.generic.educativeGate.report.recommendationOnly"}</p>
+				{if $educativeGateNewFiles}<div class="educativegate-newfiles"><strong>{translate key="plugins.generic.educativeGate.newFiles.title"}</strong><ul>{foreach from=$educativeGateNewFiles item=nf}<li>{$nf.name|escape} · {translate key="plugins.generic.educativeGate.newFiles.where.`$nf.where`"} · {$nf.date|escape}</li>{/foreach}</ul><span>{translate key="plugins.generic.educativeGate.newFiles.hint"}</span></div>{/if}
 				{if !$educativeGateEditorAssigned}
 					<p class="educativegate-note">{translate key="plugins.generic.educativeGate.stage.assignFirst"}</p>
 				{elseif !$educativeGateCanRun}

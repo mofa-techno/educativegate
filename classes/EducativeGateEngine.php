@@ -34,6 +34,8 @@ class EducativeGateEngine
         'keywords' => 'checkKeywords',
         'template' => 'checkTemplate',
         'referenceList' => 'checkReferenceList',
+        'citationMatch' => 'checkCitationMatch',
+        'referenceRecency' => 'checkReferenceRecency',
         'content' => 'checkContent',
         'wordCount' => 'checkWordCount',
         'scope' => 'checkScope',
@@ -102,6 +104,10 @@ class EducativeGateEngine
                 return $guidelines->keywordsFormat($m, $affects, (int) $s['keywordsMin'], (int) $s['keywordsMax']);
             case 'referenceList':
                 return $guidelines->referenceList($m, (int) $s['refMinCount'], $affects);
+            case 'citationMatch':
+                return $guidelines->citationMatch($m, $affects);
+            case 'referenceRecency':
+                return $guidelines->referenceRecency($m, max(1, (int) $s['refRecentYears']), max(0, min(100, (int) $s['refRecentPercent'])), $affects);
             case 'content':
                 return $guidelines->content($m);
             case 'wordCount':
@@ -111,7 +117,7 @@ class EducativeGateEngine
             case 'scope':
                 return $optional->scope($m, array_filter(array_map('trim', explode(',', (string) $s['scopeTerms']))));
             case 'anonymity':
-                return $optional->anonymity($m);
+                return $optional->anonymity($m, true, (bool) $s['anonymityIgnoreAuthorBlock']);
             case 'duplicate':
                 return $optional->duplicate($m);
         }

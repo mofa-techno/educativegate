@@ -265,6 +265,71 @@ class GuidelineChecks
     }
 
     /**
+     * In-text citations (APA author-year) against the reference list: sources
+     * cited but not listed, cited with another year, listed but never cited.
+     * Skipped when the text has (almost) no author-year citations (e.g. a
+     * numbered style) or there is no reference list.
+     */
+    public function citationMatch(Manuscript $m, bool $affects): CheckResult
+    {
+        if (!$m->hasFileText()) {
+            return new CheckResult('citationMatch', CheckResult::SKIPPED, false, null, 'plugins.generic.educativeGate.check.noFileText');
+        }
+        $citations = CitationParser::citations($m->getBodyText());
+        $references = CitationParser::references($m->getReferenceEntries());
+        if (count($citations) < 3 || !$references) {
+            return new CheckResult('citationMatch', CheckResult::SKIPPED, false, null,
+                'plugins.generic.educativeGate.check.citationMatch.notApa', ['citations' => count($citations), 'references' => count($references)]);
+        }
+        $cmp = CitationParser::compare($citations, $references);
+        $issues = [];
+        foreach ($cmp['citedNotListed'] as $label) {
+            $issues[] = ['key' => 'citedNotListed', 'name' => $label];
+        }
+        foreach ($cmp['yearDiffers'] as $label) {
+            $issues[] = ['key' => 'citationYearDiffers', 'name' => $label];
+        }
+        foreach ($cmp['listedNotCited'] as $label) {
+            $issues[] = ['key' => 'listedNotCited', 'name' => $label];
+        }
+        $result = $this->result('citationMatch', $issues, $affects, $cmp['citations'] ? round($cmp['matched'] * 100 / $cmp['citations'], 1) : null);
+        $result->summaryKey = $issues ? 'plugins.generic.educativeGate.check.citationMatch.summary' : 'plugins.generic.educativeGate.check.citationMatch.ok';
+        $result->summaryParams = [
+            'citations' => $cmp['citations'],
+            'references' => $cmp['references'],
+            'notListed' => count($cmp['citedNotListed']),
+            'yearDiffers' => count($cmp['yearDiffers']),
+            'notCited' => count($cmp['listedNotCited']),
+        ];
+        return $result;
+    }
+
+    /**
+     * Recent references: share of the reference list published in the last
+     * $years years (counted from the year of submission), at least $minPercent.
+     */
+    public function referenceRecency(Manuscript $m, int $years, int $minPercent, bool $affects): CheckResult
+    {
+        if (!$m->hasFileText()) {
+            return new CheckResult('referenceRecency', CheckResult::SKIPPED, false, null, 'plugins.generic.educativeGate.check.noFileText');
+        }
+        $all = CitationParser::years(CitationParser::references($m->getReferenceEntries()));
+        if (!$all) {
+            return new CheckResult('referenceRecency', CheckResult::SKIPPED, false, null, 'plugins.generic.educativeGate.check.referenceRecency.noYears');
+        }
+        $now = $m->submittedYear > 0 ? $m->submittedYear : (int) date('Y');
+        $since = $now - $years;
+        $recent = count(array_filter($all, function ($y) use ($since, $now) { return $y >= $since && $y <= $now + 1; }));
+        $percent = round($recent * 100 / count($all), 1);
+        $issues = $percent < $minPercent ? [['key' => 'referencesOld', 'name' => (count($all) - $recent) . ' / ' . count($all)]] : [];
+        $result = $this->result('referenceRecency', $issues, $affects, $percent);
+        $result->summaryKey = 'plugins.generic.educativeGate.check.referenceRecency.summary';
+        $result->summaryParams = ['percent' => $percent, 'count' => count($all), 'since' => $since, 'years' => $years, 'min' => $minPercent];
+        $result->details += ['percent' => $percent, 'since' => $since, 'recent' => $recent, 'total' => count($all)];
+        return $result;
+    }
+
+    /**
      * Content the guidelines ask for (information only): a gap/novelty
      * statement and objectives in the Introduction; participants, data
      * collection, instruments and analysis in the Methods.

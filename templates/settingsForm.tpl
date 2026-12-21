@@ -58,6 +58,8 @@
 			{fbvElement type="checkbox" id="checkAuthorMatch" value="1" checked=$checkAuthorMatch label="plugins.generic.educativeGate.checkName.authorMatch"}
 			{fbvElement type="checkbox" id="checkKeywords" value="1" checked=$checkKeywords label="plugins.generic.educativeGate.checkName.keywords"}
 			{fbvElement type="checkbox" id="checkReferenceList" value="1" checked=$checkReferenceList label="plugins.generic.educativeGate.checkName.referenceList"}
+			{fbvElement type="checkbox" id="checkCitationMatch" value="1" checked=$checkCitationMatch label="plugins.generic.educativeGate.checkName.citationMatch"}
+			{fbvElement type="checkbox" id="checkReferenceRecency" value="1" checked=$checkReferenceRecency label="plugins.generic.educativeGate.checkName.referenceRecency"}
 		{/fbvFormSection}
 		{fbvFormSection title="plugins.generic.educativeGate.settings.keywordsCount"}
 			{fbvElement type="text" id="keywordsMin" value=$keywordsMin label="plugins.generic.educativeGate.settings.minCount" size=$fbvStyles.size.SMALL inline=true}
@@ -65,6 +67,8 @@
 		{/fbvFormSection}
 		{fbvFormSection}
 			{fbvElement type="text" id="refMinCount" value=$refMinCount label="plugins.generic.educativeGate.settings.refMinCount" size=$fbvStyles.size.SMALL}
+			{fbvElement type="text" id="refRecentYears" value=$refRecentYears label="plugins.generic.educativeGate.settings.refRecentYears" size=$fbvStyles.size.SMALL}
+			{fbvElement type="text" id="refRecentPercent" value=$refRecentPercent label="plugins.generic.educativeGate.settings.refRecentPercent" size=$fbvStyles.size.SMALL}
 		{/fbvFormSection}
 		{fbvFormSection list=true}
 			{fbvElement type="checkbox" id="checkContent" value="1" checked=$checkContent label="plugins.generic.educativeGate.checkName.content"}
@@ -96,6 +100,7 @@
 		{/fbvFormSection}
 		{fbvFormSection list=true}
 			{fbvElement type="checkbox" id="checkAnonymity" value="1" checked=$checkAnonymity label="plugins.generic.educativeGate.settings.checkAnonymity"}
+			{fbvElement type="checkbox" id="anonymityIgnoreAuthorBlock" value="1" checked=$anonymityIgnoreAuthorBlock label="plugins.generic.educativeGate.settings.anonymityIgnoreAuthorBlock"}
 			{fbvElement type="checkbox" id="checkDuplicate" value="1" checked=$checkDuplicate label="plugins.generic.educativeGate.checkName.duplicate"}
 		{/fbvFormSection}
 	{/fbvFormArea}

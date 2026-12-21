@@ -19,6 +19,8 @@
 
 	<div class="educativegate-body">
 		<p class="educativegate-muted">{translate key="plugins.generic.educativeGate.stage.intro"}</p>
+		{* Files uploaded after the last check: EducativeGate does not run by itself. *}
+		{if $educativeGateStageNewFiles}<div class="educativegate-newfiles"><strong>{translate key="plugins.generic.educativeGate.newFiles.title"}</strong><ul>{foreach from=$educativeGateStageNewFiles item=nf}<li>{$nf.name|escape} · {translate key="plugins.generic.educativeGate.newFiles.where.`$nf.where`"} · {$nf.date|escape}</li>{/foreach}</ul><span>{translate key="plugins.generic.educativeGate.newFiles.hint"}</span></div>{/if}
 		{if $educativeGateStageReport}<p class="educativegate-muted educativegate-last educativegate-stage__last">{$educativeGateStageLast|escape}</p>{/if}
 		<p class="educativegate-note educativegate-stage__assign"{if $educativeGateStageEditorAssigned} style="display:none"{/if}>{translate key="plugins.generic.educativeGate.stage.assignFirst"}</p>
 		<p class="educativegate-note educativegate-stage__notyours"{if !$educativeGateStageEditorAssigned || $educativeGateStageCanRun} style="display:none"{/if}>{translate key="plugins.generic.educativeGate.stage.notYourSubmission"}</p>

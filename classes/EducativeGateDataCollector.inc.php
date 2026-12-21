@@ -34,6 +34,8 @@ class EducativeGateDataCollector {
 		$title = $publication->getData('title', $locale);
 		$m->title = $this->plain((string) ($title !== null && $title !== '' ? $title : $publication->getLocalizedTitle()));
 		$m->abstract = $this->plain((string) $publication->getData('abstract', $locale));
+		$submitted = (string) $submission->getData('dateSubmitted');
+		$m->submittedYear = preg_match('/^(\d{4})/', $submitted, $ym) ? (int) $ym[1] : 0;
 		$keywords = (array) $publication->getData('keywords');
 		$kw = isset($keywords[$locale]) ? $keywords[$locale] : (count($keywords) ? reset($keywords) : array());
 		$m->keywords = array_values(array_filter((array) $kw));

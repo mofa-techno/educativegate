@@ -489,6 +489,43 @@ class EducativeGatePlugin extends GenericPlugin {
 	}
 
 	/**
+	 * Manuscript files uploaded after the last EducativeGate report: in
+	 * Submission Files, as a revision, or attached to a Submission stage
+	 * discussion. EducativeGate does not run by itself, so the editor is told
+	 * that there is something new to check.
+	 *
+	 * @param array|null $report Latest report (with date_created)
+	 * @return array[] name, date, where (submission|revision|discussion)
+	 */
+	public function newFilesSince($submission, $report) {
+		if (!$report || empty($report['date_created'])) {
+			return array();
+		}
+		require_once(__DIR__ . '/classes/EducativeGateDataCollector.inc.php');
+		$since = (string) $report['date_created'];
+		$rows = array();
+		$stages = array(SUBMISSION_FILE_SUBMISSION => 'submission', SUBMISSION_FILE_REVIEW_REVISION => 'revision');
+		foreach ($stages as $stage => $where) {
+			foreach (Services::get('submissionFile')->getMany(array('submissionIds' => array($submission->getId()), 'fileStages' => array($stage))) as $file) {
+				$name = (string) $file->getLocalizedData('name');
+				$date = (string) ($file->getData('updatedAt') ?: $file->getData('createdAt'));
+				if ($date > $since && in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), EducativeGateDataCollector::MANUSCRIPT_EXTENSIONS, true)) {
+					$rows[] = array('name' => $name, 'date' => substr($date, 0, 16), 'where' => $where);
+				}
+			}
+		}
+		foreach ($this->discussionFiles($submission) as $file) {
+			if ($file['date'] > substr($since, 0, 16) && !$file['moved']) {
+				$rows[] = array('name' => $file['name'], 'date' => $file['date'], 'where' => 'discussion');
+			}
+		}
+		usort($rows, function ($a, $b) {
+			return strcmp($b['date'], $a['date']);
+		});
+		return $rows;
+	}
+
+	/**
 	 * Manuscript files attached to the Submission stage discussions
 	 * (Pre-Review Discussions), newest first, with whether each is already
 	 * in Submission Files.
@@ -646,6 +683,7 @@ class EducativeGatePlugin extends GenericPlugin {
 			$report = $dao->getLatest($submission->getId());
 			$smarty->assign(array(
 				'educativeGateReport' => $report,
+				'educativeGateNewFiles' => $this->newFilesSince($submission, $report),
 				'educativeGateHistory' => $report ? $dao->getHistory($submission->getId()) : array(),
 				'educativeGateChecks' => $report ? $this->presentChecks(isset($report['details']['checks']) ? $report['details']['checks'] : array()) : array(),
 				'educativeGateSubmissionId' => $submission->getId(),
@@ -745,6 +783,7 @@ class EducativeGatePlugin extends GenericPlugin {
 				'educativeGateStageRunUrl' => json_encode($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'run'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES),
 				'educativeGateStageEmailUrl' => json_encode($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'email'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES),
 				'educativeGateStageFiles' => $this->discussionFiles($submission),
+				'educativeGateStageNewFiles' => $this->newFilesSince($submission, $report),
 				'educativeGateStageMoveUrl' => json_encode($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'moveFile'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES),
 				'educativeGateStageDiscussUrl' => json_encode($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'discussion'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES),
 				'educativeGateStageText' => json_encode(array(
