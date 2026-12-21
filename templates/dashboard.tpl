@@ -37,11 +37,44 @@
 			</div>
 		{/if}
 
-		<div class="pkp_controllers_grid educativegate-grid">
+		{* Filters: status, editor, period. The CSV export uses the same filters. *}
+		<form class="educativegate-filters" method="get" action="{url page="educativegate" op="index"}">
+			<label>{translate key="plugins.generic.educativeGate.dashboard.filter.status"}
+				<select name="status">
+					<option value="">{translate key="plugins.generic.educativeGate.dashboard.filter.all"}</option>
+					{foreach from=$educativeGateTotals key=status item=n}
+						<option value="{$status|escape}"{if $educativeGateFilters.status == $status} selected{/if}>{translate key="plugins.generic.educativeGate.status.`$status`"}</option>
+					{/foreach}
+				</select>
+			</label>
+			<label>{translate key="plugins.generic.educativeGate.dashboard.filter.editor"}
+				<select name="editor">
+					<option value="">{translate key="plugins.generic.educativeGate.dashboard.filter.all"}</option>
+					{foreach from=$educativeGateEditors key=uid item=name}
+						<option value="{$uid|escape}"{if $educativeGateFilters.editor == $uid} selected{/if}>{$name|escape}</option>
+					{/foreach}
+				</select>
+			</label>
+			<label>{translate key="plugins.generic.educativeGate.dashboard.filter.from"} <input type="date" name="from" value="{$educativeGateFilters.from|escape}"></label>
+			<label>{translate key="plugins.generic.educativeGate.dashboard.filter.to"} <input type="date" name="to" value="{$educativeGateFilters.to|escape}"></label>
+			<button type="submit" class="pkp_button">{translate key="plugins.generic.educativeGate.dashboard.filter.apply"}</button>
+			<a class="pkp_button" href="{url page="educativegate" op="export" status=$educativeGateFilters.status editor=$educativeGateFilters.editor from=$educativeGateFilters.from to=$educativeGateFilters.to}">{translate key="plugins.generic.educativeGate.dashboard.export"}</a>
+			{if $educativeGateFilters.status || $educativeGateFilters.editor || $educativeGateFilters.from || $educativeGateFilters.to}
+				<a href="{url page="educativegate" op="index"}">{translate key="plugins.generic.educativeGate.dashboard.showAll"}</a>
+			{/if}
+		</form>
+
+		<div class="pkp_controllers_grid educativegate-grid educativegate-recap">
 			<div class="header">
-				<h4>{translate key="plugins.generic.educativeGate.dashboard.submissions"}{if $educativeGateFilter} · {translate key="plugins.generic.educativeGate.status.`$educativeGateFilter`"}{/if}</h4>
-				{if $educativeGateFilter}
-					<ul class="actions"><li><a class="pkp_button" href="{url page="educativegate" op="index"}">{translate key="plugins.generic.educativeGate.dashboard.showAll"}</a></li></ul>
+				<h4>{translate key="plugins.generic.educativeGate.dashboard.submissions"}{if $educativeGateFilter} · {translate key="plugins.generic.educativeGate.status.`$educativeGateFilter`"}{/if} ({$educativeGateMatched})</h4>
+				{* Re-check the listed submissions the user is assigned to as an editor, one after the other. *}
+				{assign var="egMine" value=0}
+				{foreach from=$educativeGateRows item=r}{if $r.canRun}{assign var="egMine" value=$egMine+1}{/if}{/foreach}
+				{if $egMine}
+					<ul class="actions"><li>
+						<button type="button" class="pkp_button educativegate-bulk" data-count="{$egMine}" data-confirm="{translate|escape key="plugins.generic.educativeGate.dashboard.bulk.confirm" count=$egMine}">{translate key="plugins.generic.educativeGate.dashboard.bulk.button" count=$egMine}</button>
+						<span class="educativegate-bulk__progress educativegate-muted"></span>
+					</li></ul>
 				{/if}
 			</div>
 			{if $educativeGateRows}
@@ -56,21 +89,23 @@
 							<th scope="col" class="educativegate-num">{translate key="plugins.generic.educativeGate.dashboard.foreignAuthors"}</th>
 							<th scope="col" class="educativegate-num">{translate key="plugins.generic.educativeGate.checkName.references"}</th>
 							<th scope="col">{translate key="plugins.generic.educativeGate.dashboard.checked"}</th>
+							<th scope="col">{translate key="plugins.generic.educativeGate.dashboard.editors"}</th>
 						</tr>
 					</thead>
 					<tbody>
 						{foreach from=$educativeGateRows item=r}
-							<tr class="gridRow">
+							<tr class="gridRow" data-submission="{$r.submissionId}"{if $r.canRun} data-can-run="1"{/if}>
 								<td>{$r.submissionId}</td>
 								<td><a href="{$r.url|escape}#educativegate">{$r.title|escape|truncate:90}</a><div class="educativegate-muted">{$r.authors|escape}</div></td>
-								<td class="educativegate-nowrap">
+								<td class="educativegate-nowrap educativegate-recap__status">
 									<span class="{$egBadges[$r.status]|default:'pkpBadge'}">{translate key="plugins.generic.educativeGate.status.`$r.status`"}</span>
 									{if $r.editorAction}<div class="educativegate-muted">{translate key="plugins.generic.educativeGate.editorAction.`$r.editorAction`"}</div>{/if}
 								</td>
 								<td class="educativegate-num">{if isset($r.language)}{$r.language}%{else}—{/if}</td>
 								<td class="educativegate-num">{if isset($r.authorsScore)}{$r.authorsScore}{else}—{/if}</td>
 								<td class="educativegate-num">{if isset($r.references)}{$r.references}%{else}—{/if}</td>
-								<td class="educativegate-nowrap">{$r.date|escape}</td>
+								<td class="educativegate-nowrap educativegate-recap__date">{$r.date|escape}</td>
+								<td>{$r.editorsText|escape}</td>
 							</tr>
 						{/foreach}
 					</tbody>
@@ -115,4 +150,45 @@
 			</div>
 		</div>
 	</div>
+
+	<script>
+	(function ($) {ldelim}
+		var button = $('.educativegate-bulk');
+		if (!button.length) {ldelim} return; {rdelim}
+		var url = {$educativeGateBulkUrl|json_encode};
+		var token = {csrf type="json"};
+		var badges = {ldelim} pass: 'pkpBadge pkpBadge--isSuccess', revise: 'pkpBadge educativegate-badge--revise', fail: 'pkpBadge pkpBadge--isWarnable' {rdelim};
+		var progress = $('.educativegate-bulk__progress');
+		button.on('click', function () {ldelim}
+			if (!window.confirm(button.data('confirm'))) {ldelim} return; {rdelim}
+			var rows = $('.educativegate-recap tr[data-can-run]').toArray();
+			var done = 0, failed = 0;
+			button.prop('disabled', true);
+			// One submission after the other: the server checks one manuscript at a time.
+			var next = function () {ldelim}
+				if (!rows.length) {ldelim}
+					progress.text(done + ' / ' + button.data('count') + (failed ? ' · ' + failed + ' ✕' : '') + ' ✓');
+					button.prop('disabled', false);
+					return;
+				{rdelim}
+				var row = $(rows.shift());
+				progress.text((done + failed + 1) + ' / ' + button.data('count') + ' …');
+				$.ajax({ldelim} url: url, type: 'POST', dataType: 'json', data: {ldelim} csrfToken: token, submissionId: row.data('submission') {rdelim} {rdelim})
+					.done(function (r) {ldelim}
+						if (r && r.status && r.content) {ldelim}
+							done++;
+							row.find('.educativegate-recap__status').html('<span class="' + (badges[r.content.status] || 'pkpBadge') + '"></span>')
+								.find('span').text(r.content.statusLabel);
+							row.find('.educativegate-recap__date').text('✓');
+						{rdelim} else {ldelim}
+							failed++;
+						{rdelim}
+					{rdelim})
+					.fail(function () {ldelim} failed++; {rdelim})
+					.always(next);
+			{rdelim};
+			next();
+		{rdelim});
+	{rdelim})(jQuery);
+	</script>
 {/block}

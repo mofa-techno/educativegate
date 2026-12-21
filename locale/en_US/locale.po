@@ -1024,3 +1024,69 @@ msgstr "discussion (not yet in Submission Files)"
 
 msgid "plugins.generic.educativeGate.settings.anonymityIgnoreAuthorBlock"
 msgstr "Hidden identity: allow the author names above the abstract (author block of the journal template)"
+
+msgid "plugins.generic.educativeGate.checkName.doiVerify"
+msgstr "DOIs checked in Crossref"
+
+msgid "plugins.generic.educativeGate.settings.checkDoiVerify"
+msgstr "DOIs checked in Crossref (the server must be able to reach api.crossref.org)"
+
+msgid "plugins.generic.educativeGate.check.doiVerify.summary"
+msgstr "{$count} DOIs: {$found} found in Crossref, {$missing} unknown to Crossref, {$other} lead to another work."
+
+msgid "plugins.generic.educativeGate.check.doiVerify.none"
+msgstr "No DOIs in the reference list."
+
+msgid "plugins.generic.educativeGate.check.doiVerify.unreachable"
+msgstr "Crossref could not be reached from the server; the {$count} DOIs were not checked."
+
+msgid "plugins.generic.educativeGate.issue.doiNotFound"
+msgstr "{$name}: Crossref does not know this DOI (mistyped or made up?)."
+
+msgid "plugins.generic.educativeGate.issue.doiOtherWork"
+msgstr "{$name}: this DOI belongs to \"{$title}\", not to the work in the reference list."
+
+msgid "plugins.generic.educativeGate.email.reason.doiVerify"
+msgstr "DOIs: some DOIs in the reference list do not exist or lead to another work. Check each DOI at https://doi.org and correct it, or remove it."
+
+msgid "plugins.generic.educativeGate.dashboard.filter.status"
+msgstr "Status"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.editor"
+msgstr "Editor"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.from"
+msgstr "Checked from"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.to"
+msgstr "to"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.all"
+msgstr "All"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.apply"
+msgstr "Apply"
+
+msgid "plugins.generic.educativeGate.dashboard.export"
+msgstr "Export CSV"
+
+msgid "plugins.generic.educativeGate.dashboard.editors"
+msgstr "Editors"
+
+msgid "plugins.generic.educativeGate.dashboard.authors"
+msgstr "Authors"
+
+msgid "plugins.generic.educativeGate.dashboard.reasons"
+msgstr "Main reasons"
+
+msgid "plugins.generic.educativeGate.dashboard.editorAction"
+msgstr "Editor decision"
+
+msgid "plugins.generic.educativeGate.dashboard.bulk.button"
+msgstr "Re-check the {$count} submissions I handle"
+
+msgid "plugins.generic.educativeGate.dashboard.bulk.confirm"
+msgstr "Run EducativeGate again on the {$count} listed submissions you are assigned to as an editor? This may take a few minutes; keep this page open."
+
+msgid "plugins.generic.educativeGate.list.badgeTitle"
+msgstr "Latest EducativeGate result (open the submission for details)"

@@ -53,6 +53,9 @@ class Manuscript
     /** @var array<string,string> ISO 3166-1 alpha-2 => English country name */
     public $countryNames = [];
 
+    /** @var string Journal's contact e-mail (sent to Crossref, which asks for one) */
+    public $contactEmail = '';
+
     /** @var int Year the submission was sent (0 = unknown: the current year is used) */
     public $submittedYear = 0;
 

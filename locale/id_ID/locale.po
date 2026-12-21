@@ -1024,3 +1024,69 @@ msgstr "diskusi (belum dipindahkan ke Submission Files)"
 
 msgid "plugins.generic.educativeGate.settings.anonymityIgnoreAuthorBlock"
 msgstr "Identitas tersembunyi: izinkan nama penulis di atas abstrak (blok penulis pada templat jurnal)"
+
+msgid "plugins.generic.educativeGate.checkName.doiVerify"
+msgstr "DOI diperiksa di Crossref"
+
+msgid "plugins.generic.educativeGate.settings.checkDoiVerify"
+msgstr "DOI diperiksa di Crossref (server harus bisa mengakses api.crossref.org)"
+
+msgid "plugins.generic.educativeGate.check.doiVerify.summary"
+msgstr "{$count} DOI: {$found} ditemukan di Crossref, {$missing} tidak dikenal Crossref, {$other} mengarah ke karya lain."
+
+msgid "plugins.generic.educativeGate.check.doiVerify.none"
+msgstr "Tidak ada DOI di daftar pustaka."
+
+msgid "plugins.generic.educativeGate.check.doiVerify.unreachable"
+msgstr "Crossref tidak bisa dihubungi dari server; {$count} DOI tidak diperiksa."
+
+msgid "plugins.generic.educativeGate.issue.doiNotFound"
+msgstr "{$name}: DOI ini tidak dikenal Crossref (salah ketik atau dibuat-buat?)."
+
+msgid "plugins.generic.educativeGate.issue.doiOtherWork"
+msgstr "{$name}: DOI ini milik \"{$title}\", bukan karya di daftar pustaka."
+
+msgid "plugins.generic.educativeGate.email.reason.doiVerify"
+msgstr "DOI: beberapa DOI di daftar pustaka tidak ada atau mengarah ke karya lain. Periksa setiap DOI di https://doi.org lalu perbaiki atau hapus."
+
+msgid "plugins.generic.educativeGate.dashboard.filter.status"
+msgstr "Status"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.editor"
+msgstr "Editor"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.from"
+msgstr "Diperiksa dari"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.to"
+msgstr "sampai"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.all"
+msgstr "Semua"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.apply"
+msgstr "Terapkan"
+
+msgid "plugins.generic.educativeGate.dashboard.export"
+msgstr "Ekspor CSV"
+
+msgid "plugins.generic.educativeGate.dashboard.editors"
+msgstr "Editor"
+
+msgid "plugins.generic.educativeGate.dashboard.authors"
+msgstr "Penulis"
+
+msgid "plugins.generic.educativeGate.dashboard.reasons"
+msgstr "Alasan utama"
+
+msgid "plugins.generic.educativeGate.dashboard.editorAction"
+msgstr "Keputusan editor"
+
+msgid "plugins.generic.educativeGate.dashboard.bulk.button"
+msgstr "Periksa ulang {$count} naskah yang saya tangani"
+
+msgid "plugins.generic.educativeGate.dashboard.bulk.confirm"
+msgstr "Jalankan ulang EducativeGate pada {$count} naskah di daftar ini yang Anda tangani sebagai editor? Proses ini bisa memakan beberapa menit; biarkan halaman ini terbuka."
+
+msgid "plugins.generic.educativeGate.list.badgeTitle"
+msgstr "Hasil EducativeGate terakhir (buka naskah untuk rinciannya)"

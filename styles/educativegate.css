@@ -470,3 +470,12 @@
 /* Files uploaded after the last check */
 .educativegate-newfiles { margin: 0.75rem 0; padding: 0.6rem 0.9rem; border-left: 4px solid #e08914; background: #fff7ec; }
 .educativegate-newfiles ul { margin: 0.3rem 0 0.3rem 1.1rem; padding: 0; list-style: disc; }
+
+/* Recap: filters */
+.educativegate-filters { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: flex-end; margin: 1rem 0; }
+.educativegate-filters label { display: flex; flex-direction: column; font-size: 0.875rem; gap: 0.2rem; }
+.educativegate-filters select, .educativegate-filters input { min-height: 2rem; }
+.educativegate-bulk__progress { margin-left: 0.5rem; }
+
+/* Badge on the dashboard submissions list */
+.educativegate-listbadge { display: inline-block; margin-left: 0.5rem; font-size: 0.75rem; vertical-align: middle; }

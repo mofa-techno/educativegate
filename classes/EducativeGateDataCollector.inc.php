@@ -14,6 +14,8 @@ import('lib.pkp.classes.submission.SubmissionFile'); // SUBMISSION_FILE_* consta
 use EducativeGate\checks\Manuscript;
 use EducativeGate\docx\DocxParser;
 use EducativeGate\docx\DocParser;
+use EducativeGate\docx\OdtParser;
+use EducativeGate\docx\RtfParser;
 use EducativeGate\pdf\PdfParser;
 use Illuminate\Database\Capsule\Manager as Capsule;
 
@@ -59,6 +61,8 @@ class EducativeGateDataCollector {
 			$emails[] = $a['email'];
 		}
 		$m->otherActiveSubmissions = $this->otherActiveSubmissions($submission, $emails);
+		$journal = Services::get('context')->get((int) $submission->getData('contextId'));
+		$m->contactEmail = $journal ? (string) $journal->getData('contactEmail') : '';
 
 		return $m;
 	}
@@ -72,16 +76,23 @@ class EducativeGateDataCollector {
 		$name = (string) $file->getLocalizedData('name');
 		$ext = $this->fileExtension($file);
 		$m->fileName = $name;
-		// docx, doc and pdf are read; odt and rtf are not (yet).
+		// docx, doc, odt, rtf and pdf are read.
 		$m->fileType = $ext !== '' ? $ext : 'other';
 
 		$tmp = tempnam(sys_get_temp_dir(), 'educativegate');
 		try {
 			$contents = Services::get('file')->fs->read($file->getData('path'));
 			file_put_contents($tmp, $contents);
-			if ($m->fileType === 'docx' || $m->fileType === 'doc') {
-				// A .doc may really be a .docx (or the other way round): go by the content.
-				$parsed = substr($contents, 0, 2) === 'PK' ? DocxParser::parseFile($tmp) : DocParser::parseFile($tmp);
+			if (in_array($m->fileType, array('docx', 'doc', 'odt', 'rtf'), true)) {
+				// Go by the content: a .doc may really be a .docx or an RTF, and so on.
+				if (strncmp(ltrim($contents), '{\\rtf', 5) === 0) {
+					$parsed = RtfParser::parseFile($tmp);
+				} elseif (substr($contents, 0, 2) === 'PK') {
+					$parsed = strpos(substr($contents, 0, 200), 'application/vnd.oasis.opendocument.text') !== false
+						? OdtParser::parseFile($tmp) : DocxParser::parseFile($tmp);
+				} else {
+					$parsed = DocParser::parseFile($tmp);
+				}
 				$m->paragraphs = $parsed['paragraphs'];
 				$m->footnotes = isset($parsed['footnotes']) ? $parsed['footnotes'] : array();
 				$m->citations = $parsed['citations'];

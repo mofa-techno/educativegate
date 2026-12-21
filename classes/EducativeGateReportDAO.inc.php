@@ -194,6 +194,70 @@ class EducativeGateReportDAO {
 	/**
 	 * Latest report of every submission in a context, newest first.
 	 */
+	/**
+	 * Editors assigned to the submissions of a journal: users in a Journal
+	 * Manager or Section Editor group with a stage assignment, in any stage.
+	 *
+	 * @return array<int,int[]> submission id => user ids
+	 */
+	public function getEditorAssignments($contextId) {
+		$rows = Capsule::table('stage_assignments as sa')
+			->join('user_groups as ug', 'ug.user_group_id', '=', 'sa.user_group_id')
+			->join('submissions as s', 's.submission_id', '=', 'sa.submission_id')
+			->where('s.context_id', (int) $contextId)
+			->whereIn('ug.role_id', array(defined('ROLE_ID_MANAGER') ? ROLE_ID_MANAGER : 16, defined('ROLE_ID_SUB_EDITOR') ? ROLE_ID_SUB_EDITOR : 17))
+			->select('sa.submission_id', 'sa.user_id')
+			->distinct()
+			->get();
+		$out = array();
+		foreach ($rows as $r) {
+			$out[(int) $r->submission_id][] = (int) $r->user_id;
+		}
+		return $out;
+	}
+
+	/**
+	 * Latest status (not the author's self-checks) of some submissions of a journal.
+	 *
+	 * @return array<int,string> submission id => status
+	 */
+	public function getLatestStatuses($contextId, array $submissionIds) {
+		$this->ensureTable();
+		if (!$submissionIds) {
+			return array();
+		}
+		$table = EducativeGateSchemaMigration::TABLE;
+		$rows = Capsule::table($table)
+			->whereIn('report_id', function ($q) use ($table, $contextId, $submissionIds) {
+				$q->from($table)
+					->selectRaw('MAX(report_id)')
+					->where('context_id', (int) $contextId)
+					->whereIn('submission_id', array_map('intval', $submissionIds))
+					->where('trigger_name', '<>', self::SELF_CHECK)
+					->groupBy('submission_id');
+			})
+			->get(array('submission_id', 'status'));
+		$out = array();
+		foreach ($rows as $r) {
+			$out[(int) $r->submission_id] = (string) $r->status;
+		}
+		return $out;
+	}
+
+	/** Submissions of a journal the user has any stage assignment on. */
+	public function getAssignedSubmissionIds($contextId, $userId) {
+		return Capsule::table('stage_assignments as sa')
+			->join('submissions as s', 's.submission_id', '=', 'sa.submission_id')
+			->where('s.context_id', (int) $contextId)
+			->where('sa.user_id', (int) $userId)
+			->distinct()
+			->pluck('sa.submission_id')
+			->map(function ($id) {
+				return (int) $id;
+			})
+			->all();
+	}
+
 	public function getLatestForContext($contextId, $limit = 2000) {
 		$this->ensureTable();
 		$table = EducativeGateSchemaMigration::TABLE;

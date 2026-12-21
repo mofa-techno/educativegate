@@ -14,6 +14,8 @@ foreach (['CheckResult', 'Manuscript', 'AuthorCountryCheck', 'LanguageCheck'] as
 }
 require_once "$root/classes/docx/DocxParser.php";
 require_once "$root/classes/docx/DocParser.php";
+require_once "$root/classes/docx/OdtParser.php";
+require_once "$root/classes/docx/RtfParser.php";
 require_once "$root/classes/pdf/PdfParser.php";
 
 use EducativeGate\checks\AuthorCountryCheck;
@@ -36,7 +38,22 @@ $cases = [
     'H_python_docx.docx' => ['Lim Wei Ling' => 'SG', 'Hendra Gunawan' => 'ID'],
     // Word 97-2003 .doc, "(1)" markers, a line break inside the affiliation
     'I_word97_indonesian.doc' => ['Rina Kusuma' => 'ID', 'Ahmad Faiz Hamzah' => 'MY'],
+    // OpenDocument: a footnote affiliation and a line break; RTF: \line and \u
+    'O_zotero_mendeley.odt' => ['Rina Kusuma' => 'ID', 'Kim Min-jun' => 'KR'],
+    'P_zotero_endnote.rtf' => ['Rina Kusuma' => 'ID', 'Nguyen Thi Lan' => 'VN'],
 ];
+$parseAny = function (string $path): array {
+    switch (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+        case 'doc':
+            return DocParser::parseFile($path);
+        case 'odt':
+            return \EducativeGate\docx\OdtParser::parseFile($path);
+        case 'rtf':
+            return \EducativeGate\docx\RtfParser::parseFile($path);
+        default:
+            return DocxParser::parseFile($path);
+    }
+};
 
 $failed = 0;
 $check = function (string $label, Manuscript $m, array $want) use (&$failed) {
@@ -57,7 +74,7 @@ $check = function (string $label, Manuscript $m, array $want) use (&$failed) {
 
 foreach ($cases as $file => $want) {
     $path = __DIR__ . '/fixtures/' . $file;
-    $parsed = substr($file, -4) === '.doc' ? DocParser::parseFile($path) : DocxParser::parseFile($path);
+    $parsed = $parseAny($path);
     $m = new Manuscript();
     $m->paragraphs = $parsed['paragraphs'];
     $m->footnotes = $parsed['footnotes'];
@@ -222,6 +239,49 @@ $m->authors = [['name' => 'Rina Kusuma', 'familyName' => 'Kusuma', 'country' => 
 $o = new \EducativeGate\checks\OptionalChecks();
 $expect('anonymity: names in the author block are allowed', $o->anonymity($m, true, true)->status === 'pass');
 $expect('anonymity: flagged when the author block must be anonymous too', $o->anonymity($m, true, false)->status === 'revise');
+
+// ODT and RTF: reference-manager citations are found and left out of the typed text.
+foreach (['O_zotero_mendeley.odt' => ['zotero' => 1, 'mendeley' => 1], 'P_zotero_endnote.rtf' => ['zotero' => 1, 'endnote' => 1]] as $file => $want) {
+    $p = $parseAny(__DIR__ . '/fixtures/' . $file);
+    $managers = array_count_values(array_column($p['citations'], 'manager'));
+    ksort($managers);
+    ksort($want);
+    $manual = implode(' ', array_column($p['paragraphs'], 'manualText'));
+    $expect($file . ': citations ' . json_encode($want) . ', bibliography, typed text without them',
+        $managers === $want && $p['bibliographies'] === ['zotero'] && strpos($manual, 'Hyland & Hyland, 2019') === false
+        && strpos($manual, 'Sari') !== false && ($p['properties']['creator'] ?? '') === 'Rina Kusuma');
+}
+$m = new Manuscript();
+$m->paragraphs = $parseAny(__DIR__ . '/fixtures/N_citations.odt')['paragraphs'];
+$odtCm = (new \EducativeGate\checks\GuidelineChecks())->citationMatch($m, true)->toArray();
+$expect('N_citations.odt: same citation results as the .docx', $odtCm['summaryParams'] === $cm['summaryParams']);
+
+// DOIs in Crossref (no network in tests: a fake lookup, and the parser of the API answer).
+$expect('crossref: DOIs taken from entries', \EducativeGate\checks\CrossrefClient::doisIn('Smith (2015). Title. https://doi.org/10.1086/681947.') === ['10.1086/681947']);
+$found = \EducativeGate\checks\CrossrefClient::parseResponse(200, '{"status":"ok","message":{"title":["Formative assessment and writing"],"issued":{"date-parts":[[2015,3]]}}}');
+$expect('crossref: a 200 answer gives title and year', $found === ['status' => 'found', 'title' => 'Formative assessment and writing', 'year' => 2015]);
+$expect('crossref: 404 is an unknown DOI, 503 an error', \EducativeGate\checks\CrossrefClient::parseResponse(404, 'Resource not found.')['status'] === 'missing'
+    && \EducativeGate\checks\CrossrefClient::parseResponse(503, '')['status'] === 'error');
+$m = new Manuscript();
+$m->paragraphs = [
+    ['text' => 'Introduction', 'manualText' => 'Introduction', 'style' => ''],
+    ['text' => 'References', 'manualText' => 'References', 'style' => ''],
+    ['text' => 'Graham, S. (2015). Formative assessment and writing. The Elementary School Journal. https://doi.org/10.1086/681947', 'manualText' => '', 'style' => ''],
+    ['text' => 'Lee, A. (2020). Peer review in classrooms. System, 90. https://doi.org/10.1016/j.system.2020.102222', 'manualText' => '', 'style' => ''],
+    ['text' => 'Made, U. (2021). An invented study of teachers. Jurnal X. https://doi.org/10.9999/invented.2021', 'manualText' => '', 'style' => ''],
+];
+$fake = function (array $dois) {
+    return [
+        '10.1086/681947' => ['status' => 'found', 'title' => 'Formative Assessment and Writing'],
+        '10.1016/j.system.2020.102222' => ['status' => 'found', 'title' => 'Machine translation in language teaching and learning'],
+        '10.9999/invented.2021' => ['status' => 'missing'],
+    ];
+};
+$dv = (new \EducativeGate\checks\GuidelineChecks())->doiVerify($m, true, $fake)->toArray();
+$expect('doiVerify: unknown DOI and DOI of another work are reported', $dv['status'] === 'revise'
+    && array_column($dv['details']['issues'], 'key') === ['doiOtherWork', 'doiNotFound'] && $dv['summaryParams']['found'] === 2);
+$offline = function (array $dois) { return array_fill_keys($dois, ['status' => 'error']); };
+$expect('doiVerify: skipped when Crossref cannot be reached', (new \EducativeGate\checks\GuidelineChecks())->doiVerify($m, true, $offline)->status === 'skipped');
 
 echo $failed ? "\n$failed test(s) failed\n" : "\nAll tests passed\n";
 exit($failed ? 1 : 0);

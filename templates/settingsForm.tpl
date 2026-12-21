@@ -60,6 +60,7 @@
 			{fbvElement type="checkbox" id="checkReferenceList" value="1" checked=$checkReferenceList label="plugins.generic.educativeGate.checkName.referenceList"}
 			{fbvElement type="checkbox" id="checkCitationMatch" value="1" checked=$checkCitationMatch label="plugins.generic.educativeGate.checkName.citationMatch"}
 			{fbvElement type="checkbox" id="checkReferenceRecency" value="1" checked=$checkReferenceRecency label="plugins.generic.educativeGate.checkName.referenceRecency"}
+			{fbvElement type="checkbox" id="checkDoiVerify" value="1" checked=$checkDoiVerify label="plugins.generic.educativeGate.settings.checkDoiVerify"}
 		{/fbvFormSection}
 		{fbvFormSection title="plugins.generic.educativeGate.settings.keywordsCount"}
 			{fbvElement type="text" id="keywordsMin" value=$keywordsMin label="plugins.generic.educativeGate.settings.minCount" size=$fbvStyles.size.SMALL inline=true}

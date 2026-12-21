@@ -44,6 +44,7 @@ class EducativeGateSettings
         'refMinCount' => ['int', 25],
         'checkCitationMatch' => ['bool', true],
         'checkReferenceRecency' => ['bool', true],
+        'checkDoiVerify' => ['bool', true],     // needs the server to reach api.crossref.org
         'refRecentYears' => ['int', 10],
         'refRecentPercent' => ['int', 80],
         'checkContent' => ['bool', true],

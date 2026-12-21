@@ -36,6 +36,7 @@ class EducativeGateEngine
         'referenceList' => 'checkReferenceList',
         'citationMatch' => 'checkCitationMatch',
         'referenceRecency' => 'checkReferenceRecency',
+        'doiVerify' => 'checkDoiVerify',
         'content' => 'checkContent',
         'wordCount' => 'checkWordCount',
         'scope' => 'checkScope',
@@ -106,6 +107,8 @@ class EducativeGateEngine
                 return $guidelines->referenceList($m, (int) $s['refMinCount'], $affects);
             case 'citationMatch':
                 return $guidelines->citationMatch($m, $affects);
+            case 'doiVerify':
+                return $guidelines->doiVerify($m, $affects);
             case 'referenceRecency':
                 return $guidelines->referenceRecency($m, max(1, (int) $s['refRecentYears']), max(0, min(100, (int) $s['refRecentPercent'])), $affects);
             case 'content':

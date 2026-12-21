@@ -29,11 +29,11 @@ class EducativeGateHandler extends Handler {
 		$this->_isBackendPage = true;
 		$this->addRoleAssignment(
 			array(ROLE_ID_SITE_ADMIN, ROLE_ID_MANAGER),
-			array('index', 'recheck', 'sendEmail', 'ignore', 'ignoreCheck', 'run', 'email', 'discussion', 'moveFile', 'state')
+			array('index', 'export', 'statuses', 'recheck', 'sendEmail', 'ignore', 'ignoreCheck', 'run', 'bulkRun', 'email', 'discussion', 'moveFile', 'state')
 		);
 		$this->addRoleAssignment(
 			array(ROLE_ID_SUB_EDITOR, ROLE_ID_ASSISTANT),
-			array('recheck', 'sendEmail', 'ignore', 'ignoreCheck', 'run', 'email', 'discussion', 'moveFile', 'state')
+			array('statuses', 'recheck', 'sendEmail', 'ignore', 'ignoreCheck', 'run', 'bulkRun', 'email', 'discussion', 'moveFile', 'state')
 		);
 		// Running a check (recheck, run) also needs the user to be assigned to the
 		// submission as an editor: see EducativeGatePlugin::canRunCheck().
@@ -43,7 +43,7 @@ class EducativeGateHandler extends Handler {
 		import('lib.pkp.classes.security.authorization.ContextAccessPolicy');
 		$this->addPolicy(new ContextAccessPolicy($request, $roleAssignments));
 		$op = $request->getRouter()->getRequestedOp($request);
-		if (in_array($op, array('recheck', 'sendEmail', 'ignore', 'ignoreCheck', 'run', 'email', 'discussion', 'moveFile', 'state'), true)) {
+		if (in_array($op, array('recheck', 'sendEmail', 'ignore', 'ignoreCheck', 'run', 'bulkRun', 'email', 'discussion', 'moveFile', 'state'), true)) {
 			// Editors may only act on submissions they can access.
 			import('lib.pkp.classes.security.authorization.SubmissionAccessPolicy');
 			$this->addPolicy(new SubmissionAccessPolicy($request, $args, $roleAssignments, 'submissionId'));
@@ -52,40 +52,184 @@ class EducativeGateHandler extends Handler {
 	}
 
 	/**
-	 * Recap page: latest status of every submission + monthly statistics.
+	 * Recap page: latest status of every submission + monthly statistics,
+	 * with filters (status, editor, period), a CSV export and a re-check of
+	 * several submissions (only those the user is assigned to as an editor).
 	 */
 	public function index($args, $request) {
 		$this->setupTemplate($request);
 		$plugin = self::$plugin;
 		$context = $request->getContext();
-		$reports = $plugin->getReportDao()->getLatestForContext($context->getId());
+		$data = $this->recapData($request, 200);
 
-		$filter = (string) $request->getUserVar('status');
+		$templateMgr = TemplateManager::getManager($request);
+		$templateMgr->assign(array(
+			'pageTitle' => __('plugins.generic.educativeGate.dashboard.title'),
+			'educativeGateRows' => $data['rows'],
+			'educativeGateMonths' => array_slice($data['months'], 0, 12, true),
+			'educativeGateTotals' => $data['totals'],
+			'educativeGateReasons' => $data['reasons'],
+			'educativeGateFilter' => $data['filters']['status'],
+			'educativeGateFilters' => $data['filters'],
+			'educativeGateEditors' => $data['editors'],
+			'educativeGateMatched' => $data['matched'],
+			'educativeGateVersion' => $plugin->getVersionLabel(),
+			'educativeGateSelfStats' => $plugin->getReportDao()->getSelfCheckStats($context->getId()),
+			'educativeGateBulkUrl' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'bulkRun'),
+		));
+		$templateMgr->display($plugin->getTemplateResource('dashboard.tpl'));
+	}
+
+	/**
+	 * CSV of the recap with the same filters (all matching submissions).
+	 */
+	public function export($args, $request) {
+		$data = $this->recapData($request, 5000);
+		$name = 'educativegate-' . date('Y-m-d') . '.csv';
+		header('Content-Type: text/csv; charset=utf-8');
+		header('Content-Disposition: attachment; filename="' . $name . '"');
+		$out = fopen('php://output', 'w');
+		fwrite($out, "\xEF\xBB\xBF");   // BOM: Excel opens the file as UTF-8
+		fputcsv($out, array(
+			'ID', __('plugins.generic.educativeGate.dashboard.submission'), __('plugins.generic.educativeGate.dashboard.authors'),
+			'EducativeGate', __('plugins.generic.educativeGate.checkName.language') . ' (%)',
+			__('plugins.generic.educativeGate.dashboard.foreignAuthors'), __('plugins.generic.educativeGate.checkName.references') . ' (%)',
+			__('plugins.generic.educativeGate.dashboard.checked'), __('plugins.generic.educativeGate.dashboard.editorAction'),
+			__('plugins.generic.educativeGate.dashboard.editors'), __('plugins.generic.educativeGate.dashboard.reasons'), 'URL',
+		));
+		foreach ($data['rows'] as $r) {
+			fputcsv($out, array(
+				$r['submissionId'], $r['title'], $r['authors'], __('plugins.generic.educativeGate.status.' . $r['status']),
+				$r['language'], $r['authorsScore'], $r['references'], $r['date'],
+				$r['editorAction'] ? __('plugins.generic.educativeGate.editorAction.' . $r['editorAction']) : '',
+				implode('; ', $r['editors']), implode('; ', $r['reasons']), $r['url'],
+			));
+		}
+		fclose($out);
+		exit;
+	}
+
+	/**
+	 * Latest EducativeGate status of the submissions shown in the dashboard
+	 * list (?ids=1,2,3), for js/submissionsList.js. A Journal Manager sees
+	 * every submission of the journal; other editors only those they are
+	 * assigned to.
+	 */
+	public function statuses($args, $request) {
+		import('lib.pkp.classes.core.JSONMessage');
+		$context = $request->getContext();
+		$user = $request->getUser();
+		$ids = array_slice(array_filter(array_map('intval', explode(',', (string) $request->getUserVar('ids')))), 0, 200);
+		if (!$context || !$user || !$ids) {
+			return new JSONMessage(true, (object) array());
+		}
+		$roleDao = DAORegistry::getDAO('RoleDAO');
+		$all = $roleDao->userHasRole($context->getId(), $user->getId(), ROLE_ID_MANAGER)
+			|| $roleDao->userHasRole(CONTEXT_SITE, $user->getId(), ROLE_ID_SITE_ADMIN);
+		$dao = self::$plugin->getReportDao();
+		if (!$all) {
+			$ids = array_values(array_intersect($ids, $dao->getAssignedSubmissionIds($context->getId(), $user->getId())));
+		}
+		$out = array();
+		foreach ($dao->getLatestStatuses($context->getId(), $ids) as $id => $status) {
+			$out[$id] = array('status' => $status, 'label' => __('plugins.generic.educativeGate.status.' . $status));
+		}
+		return new JSONMessage(true, (object) $out);
+	}
+
+	/**
+	 * Re-check one submission from the recap (called once per submission by
+	 * the page). Only for an editor assigned to that submission.
+	 */
+	public function bulkRun($args, $request) {
+		import('lib.pkp.classes.core.JSONMessage');
+		if (!$request->isPost() || !$request->checkCSRF()) {
+			return new JSONMessage(false, __('plugins.generic.educativeGate.stage.error'));
+		}
+		$submission = $this->getAuthorizedContextObject(ASSOC_TYPE_SUBMISSION);
+		if (!self::$plugin->canRunCheck($submission, $request->getUser())) {
+			return new JSONMessage(false, __('plugins.generic.educativeGate.stage.notYourSubmission'));
+		}
+		try {
+			$report = self::$plugin->runCheck($submission, 'manual');
+			return new JSONMessage(true, array(
+				'status' => $report['status'],
+				'statusLabel' => __('plugins.generic.educativeGate.status.' . $report['status']),
+			));
+		} catch (Throwable $e) {
+			error_log('EducativeGate: re-check of submission ' . $submission->getId() . ' failed: ' . $e->getMessage());
+			return new JSONMessage(false, __('plugins.generic.educativeGate.stage.error'));
+		}
+	}
+
+	/**
+	 * Rows and statistics of the recap, filtered by the request:
+	 * status, editor (user id), from / to (Y-m-d, date of the check).
+	 */
+	protected function recapData($request, $limit) {
+		$plugin = self::$plugin;
+		$context = $request->getContext();
+		$user = $request->getUser();
+		$dao = $plugin->getReportDao();
+		$reports = $dao->getLatestForContext($context->getId());
+		$filters = array(
+			'status' => (string) $request->getUserVar('status'),
+			'editor' => (int) $request->getUserVar('editor'),
+			'from' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->getUserVar('from')) ? (string) $request->getUserVar('from') : '',
+			'to' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->getUserVar('to')) ? (string) $request->getUserVar('to') : '',
+		);
+		// Editors assigned to each submission (Journal Manager / Section Editor groups): one query.
+		$assigned = $dao->getEditorAssignments($context->getId());
+		$editorNames = array();
+		$userDao = DAORegistry::getDAO('UserDAO');
+		foreach ($assigned as $sid => $userIds) {
+			foreach ($userIds as $uid) {
+				if (!isset($editorNames[$uid])) {
+					$u = $userDao->getById($uid);
+					$editorNames[$uid] = $u ? $u->getFullName() : '#' . $uid;
+				}
+			}
+		}
+		asort($editorNames);
+
 		$rows = array();
 		$months = array();
 		$reasons = array();
 		$totals = array('pass' => 0, 'revise' => 0, 'fail' => 0);
+		$matched = 0;
 		foreach ($reports as $r) {
+			$sid = (int) $r['submission_id'];
 			$status = $r['status'];
+			$day = substr((string) $r['date_created'], 0, 10);
+			$editors = isset($assigned[$sid]) ? $assigned[$sid] : array();
+			// Period and editor narrow everything; status narrows the list only.
+			if (($filters['from'] !== '' && $day < $filters['from']) || ($filters['to'] !== '' && $day > $filters['to'])
+				|| ($filters['editor'] && !in_array($filters['editor'], $editors, true))) {
+				continue;
+			}
 			$totals[$status] = (isset($totals[$status]) ? $totals[$status] : 0) + 1;
 			$month = substr((string) $r['date_created'], 0, 7);
 			$months[$month][$status] = (isset($months[$month][$status]) ? $months[$month][$status] : 0) + 1;
+			$rowReasons = array();
 			foreach (EducativeGateEngine::reasons($r['details']) as $reason) {
 				$reasons[$reason] = (isset($reasons[$reason]) ? $reasons[$reason] : 0) + 1;
+				list($key, $st) = explode(':', $reason);
+				$rowReasons[] = __('plugins.generic.educativeGate.checkName.' . $key);
 			}
-			if ($filter !== '' && $filter !== $status) {
+			if ($filters['status'] !== '' && $filters['status'] !== $status) {
 				continue;
 			}
-			if (count($rows) >= 200) {
+			$matched++;
+			if (count($rows) >= $limit) {
 				continue;
 			}
-			$submission = Services::get('submission')->get((int) $r['submission_id']);
+			$submission = Services::get('submission')->get($sid);
 			if (!$submission || !$submission->getCurrentPublication()) {
 				continue;
 			}
 			$publication = $submission->getCurrentPublication();
 			$rows[] = array(
-				'submissionId' => (int) $r['submission_id'],
+				'submissionId' => $sid,
 				'title' => strip_tags((string) $publication->getLocalizedTitle()),
 				'authors' => strip_tags((string) $publication->getShortAuthorString()),
 				'status' => $status,
@@ -94,7 +238,12 @@ class EducativeGateHandler extends Handler {
 				'references' => $r['score_references'],
 				'date' => $r['date_created'],
 				'editorAction' => $r['editor_action'],
-				'url' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'workflow', 'access', array((int) $r['submission_id'])),
+				'editors' => array_values(array_intersect_key($editorNames, array_flip($editors))),
+				'editorsText' => implode(', ', array_intersect_key($editorNames, array_flip($editors))),
+				'reasons' => array_values(array_unique($rowReasons)),
+				// The user may re-check it: assigned to it as an editor.
+				'canRun' => $user && in_array((int) $user->getId(), $editors, true),
+				'url' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'workflow', 'access', array($sid)),
 			);
 		}
 		krsort($months);
@@ -107,19 +256,15 @@ class EducativeGateHandler extends Handler {
 				'count' => $n,
 			);
 		}
-
-		$templateMgr = TemplateManager::getManager($request);
-		$templateMgr->assign(array(
-			'pageTitle' => __('plugins.generic.educativeGate.dashboard.title'),
-			'educativeGateRows' => $rows,
-			'educativeGateMonths' => array_slice($months, 0, 12, true),
-			'educativeGateTotals' => $totals,
-			'educativeGateReasons' => $reasonRows,
-			'educativeGateFilter' => $filter,
-			'educativeGateVersion' => $plugin->getVersionLabel(),
-			'educativeGateSelfStats' => $plugin->getReportDao()->getSelfCheckStats($context->getId()),
-		));
-		$templateMgr->display($plugin->getTemplateResource('dashboard.tpl'));
+		return array(
+			'rows' => $rows,
+			'months' => $months,
+			'totals' => $totals,
+			'reasons' => $reasonRows,
+			'filters' => $filters,
+			'editors' => $editorNames,
+			'matched' => $matched,
+		);
 	}
 
 	public function recheck($args, $request) {

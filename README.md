@@ -12,7 +12,7 @@ Semua pemeriksaan berjalan di server jurnal. Isi naskah tidak dikirim ke layanan
 
 ## Instalasi
 
-Syarat: OJS **3.3.0.x** (diuji pada 3.3.0-24), PHP 7.3 atau lebih baru dengan ekstensi `zip`, `xmlreader`, dan `mbstring`. Naskah `.docx`, `.doc`, dan PDF bisa dibaca. PDF dibaca dengan `pdftotext` (poppler-utils) bila server memilikinya, dan dengan pembaca PDF bawaan plugin (PHP murni) bila tidak.
+Syarat: OJS **3.3.0.x** (diuji pada 3.3.0-24), PHP 7.3 atau lebih baru dengan ekstensi `zip`, `xmlreader`, dan `mbstring`. Naskah `.docx`, `.doc`, `.odt`, `.rtf`, dan PDF bisa dibaca. PDF dibaca dengan `pdftotext` (poppler-utils) bila server memilikinya, dan dengan pembaca PDF bawaan plugin (PHP murni) bila tidak.
 
 ```bash
 cd /path/to/ojs/plugins/generic
@@ -117,6 +117,7 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 |---|---|
 | Nama penulis tanpa gelar, minimal 2 kata, nama keluarga tidak disingkat; afiliasi mencantumkan negara | metadata kontributor |
 | Sitasi penulis-tahun (APA) cocok dengan daftar pustaka: sumber yang dikutip tetapi tidak ada di daftar pustaka, yang tahunnya berbeda (termasuk *n.d.*/*t.t.*), dan entri yang tidak pernah dikutip. Sitasi dengan *et al.*, *dkk.*, *&*, *and*, *dan*, penulis kedua, dan nama bergabung (*DeCuyper* = *De Cuyper*) dikenali | isi naskah dan daftar pustaka |
+| DOI di daftar pustaka diperiksa ke Crossref: DOI yang tidak dikenal (salah ketik atau dibuat-buat) dan DOI yang mengarah ke karya lain (judulnya tidak ada di entri). Paling banyak 60 DOI, 8 sekaligus, maksimal 20 detik. Dilewati bila server tidak bisa mengakses api.crossref.org | daftar pustaka dan Crossref |
 | Kebaruan referensi: minimal 80% referensi terbit dalam 10 tahun terakhir, dihitung dari tahun naskah dikirim (keduanya bisa diatur) | daftar pustaka |
 | Semua penulis yang tertulis di blok penulis naskah sudah dimasukkan ke *Contributors* (misalnya naskah 4 penulis, metadata 1 → Perlu Revisi, nama yang belum ada disebutkan) | blok penulis di naskah dibandingkan dengan metadata kontributor |
 | Abstrak 100–150 kata, tanpa sitasi | metadata abstrak |
@@ -138,7 +139,10 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 - **File baru sejak pemeriksaan terakhir**: bila penulis mengunggah file naskah setelah laporan terakhir (di Submission Files, Revisions, atau lampiran diskusi), panel dan tab laporan menampilkan nama file, tempat, dan waktunya, dengan ajakan menjalankan ulang EducativeGate.
 - **Pemeriksaan tambahan** tampil sebagai daftar: setiap pemeriksaan dengan nama dan statusnya, lalu setiap temuan di baris sendiri.
 - Nama pemeriksaan tidak memuat angka tetap; batas yang dipakai (misalnya 150–300 kata, minimal 20 referensi) diambil dari pengaturan dan tampil di hasilnya.
-- Halaman **Rekap EducativeGate** (`/index.php/<jurnal>/educativegate`, juga tersedia dari tombol di daftar plugin). Isinya: daftar naskah dengan badge hijau/kuning/merah, filter per status, jumlah per bulan, dan alasan terbanyak.
+- **Badge di daftar Submissions**: di dasbor OJS, setiap naskah yang sudah diperiksa mendapat badge *EducativeGate · <status>* di samping judulnya. Journal Manager melihat badge semua naskah; editor lain hanya naskah yang ia tangani.
+- Halaman **Rekap EducativeGate** (`/index.php/<jurnal>/educativegate`, juga tersedia dari tombol di daftar plugin). Isinya: daftar naskah dengan badge hijau/kuning/merah dan nama editornya, filter per status, editor, dan rentang tanggal pemeriksaan, jumlah per bulan, dan alasan terbanyak.
+  - **Ekspor CSV** mengunduh daftar sesuai filter (ID, judul, penulis, status, skor, tanggal, keputusan editor, editor, alasan utama, tautan), siap dibuka di Excel atau Google Sheets.
+  - **Periksa ulang naskah yang saya tangani** menjalankan ulang EducativeGate satu per satu pada naskah di daftar tempat pengguna ditugaskan sebagai editor, dengan progres di halaman. Naskah editor lain tidak ikut, sesuai aturan siapa yang boleh menjalankan pemeriksaan.
 - Setiap pemeriksaan, pengiriman email, dan keputusan "abaikan" dicatat di **Activity Log** OJS.
 
 **Penulis**
@@ -160,6 +164,7 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 | Sitasi vs daftar pustaka | Ya |
 | Kebaruan referensi | Ya: minimal 80% terbit dalam 10 tahun terakhir |
 | Identitas tersembunyi: izinkan nama penulis di atas abstrak | Ya |
+| DOI diperiksa di Crossref | Ya (butuh akses ke api.crossref.org) |
 | Ambang sitasi berupa field code (Lolos) | 80% |
 | Aplikasi referensi yang diterima | Mendeley, Zotero, EndNote, Word References |
 | Wajibkan naskah .docx | Ya |
@@ -180,7 +185,12 @@ classes/EducativeGateSettings.php        nama, tipe, dan nilai bawaan pengaturan
 classes/checks/                    LanguageCheck, AuthorCountryCheck, ReferenceManagerCheck, OptionalChecks
 classes/docx/DocxParser.php        pembaca .docx (field code, content control, baris, text box, footnote, properti file)
 classes/docx/DocParser.php         pembaca .doc Word 97–2003 (OLE, piece table, field code, properti file)
+classes/docx/OdtParser.php         pembaca .odt (reference mark Zotero/Mendeley, field mark, catatan kaki, meta.xml)
+classes/docx/RtfParser.php         pembaca .rtf (field, catatan kaki, \u Unicode, \info)
 classes/pdf/PdfParser.php          pembaca PDF dalam PHP (object stream, Flate/ASCII85, ToUnicode, font CID)
+classes/checks/CitationParser.php  sitasi penulis-tahun dan daftar pustaka
+classes/checks/CrossrefClient.php  pencarian DOI di Crossref (paralel, batas waktu)
+js/submissionsList.js              badge EducativeGate di daftar Submissions
 templates/                         tab laporan, halaman rekap, formulir pengaturan
 locale/en_US, locale/id_ID         teks antarmuka dua bahasa
 tests/                             uji otomatis dan contoh naskah (tests/fixtures)
@@ -194,7 +204,7 @@ tools/build-package.sh             membuat paket educativeGate-<versi>.tar.gz
 php tests/run.php
 ```
 
-Uji ini membaca contoh naskah di `tests/fixtures/` (blok penulis dengan Shift+Enter, text box, footnote, banyak baris kosong, gelar, afiliasi tanpa negara, tabel, file `.doc` Word 97–2003, dan PDF buatan LibreOffice, reportlab, dan wkhtmltopdf yang dibaca pembaca PDF bawaan) dan memastikan penulis asing di file terbaca beserta negaranya. Uji juga memastikan naskah `.doc` berbahasa Indonesia tidak lolos pemeriksaan bahasa, dan metadata saja tidak cukup untuk Lolos. Uji lain mencakup sitasi vs daftar pustaka (tidak ada di daftar, tahun berbeda, tidak dikutip), kebaruan referensi, blok penulis pada *Identitas tersembunyi*, perbandingan penulis dan negaranya antara naskah dan Contributors, nama negara umum (*Vietnam*, *USA*, *UK*, *Turkey*), pilihan ORCID, serta abaikan/batalkan per pemeriksaan. Butuh PHP dengan ekstensi `zip`, `xmlreader`, dan `mbstring`.
+Uji ini membaca contoh naskah di `tests/fixtures/` (blok penulis dengan Shift+Enter, text box, footnote, banyak baris kosong, gelar, afiliasi tanpa negara, tabel, file `.doc` Word 97–2003, dan PDF buatan LibreOffice, reportlab, dan wkhtmltopdf yang dibaca pembaca PDF bawaan) dan memastikan penulis asing di file terbaca beserta negaranya. Uji juga memastikan naskah `.doc` berbahasa Indonesia tidak lolos pemeriksaan bahasa, dan metadata saja tidak cukup untuk Lolos. Uji lain mencakup file `.odt` dan `.rtf` (sitasi Zotero, Mendeley, EndNote, catatan kaki), DOI Crossref (dengan jawaban tiruan, karena uji tidak memakai internet), sitasi vs daftar pustaka (tidak ada di daftar, tahun berbeda, tidak dikutip), kebaruan referensi, blok penulis pada *Identitas tersembunyi*, perbandingan penulis dan negaranya antara naskah dan Contributors, nama negara umum (*Vietnam*, *USA*, *UK*, *Turkey*), pilihan ORCID, serta abaikan/batalkan per pemeriksaan. Butuh PHP dengan ekstensi `zip`, `xmlreader`, dan `mbstring`.
 
 GitHub Actions menjalankan uji ini di PHP 7.3, 7.4, 8.1, dan 8.2 pada setiap push.
 
@@ -208,8 +218,8 @@ Paket juga bisa dibuat di komputer sendiri: `sh tools/build-package.sh` (hasilny
 
 ## Batasan versi ini
 
-- Badge status belum muncul langsung di daftar *Submissions* OJS (komponen Vue tanpa hook). Status tampil di label tab workflow dan di halaman Rekap EducativeGate.
-- Naskah `.odt` dan `.rtf` belum dibaca isinya; minta penulis mengirim `.docx` atau `.doc`. PDF hasil pindaian (gambar), PDF terenkripsi, dan file `.doc` yang diberi kata sandi tidak bisa dibaca. PDF tidak menyimpan field code sitasi, jadi pemeriksaan sitasi tetap meminta `.docx`.
+- Badge di daftar *Submissions* dipasang oleh skrip yang membaca nomor naskah di halaman (komponen Vue OJS 3.3 tidak punya hook). Bila tampilan daftar OJS berubah, badge bisa tidak muncul; status tetap terlihat di tab workflow dan halaman Rekap.
+- PDF hasil pindaian (gambar), PDF terenkripsi, dan file `.doc` yang diberi kata sandi tidak bisa dibaca. PDF tidak menyimpan field code sitasi, jadi pemeriksaan sitasi tetap meminta `.docx`.
 - *Identitas tersembunyi* secara bawaan tidak menandai nama di blok penulis (di atas abstrak), sehingga bisa aktif bersama *Penulis di naskah vs Contributors*. Untuk telaah buta penuh, matikan pilihan *izinkan nama penulis di atas abstrak*.
 - *Sitasi vs daftar pustaka* hanya membaca gaya penulis-tahun (APA). Naskah bergaya nomor ([1], [2]) dilewati. Singkatan institusi yang berbeda antara sitasi dan daftar pustaka (misalnya *Kemendikbud* dan *Kementerian Pendidikan…*) bisa terbaca tidak cocok; editor bisa mengabaikan poin itu.
 - Afiliasi yang tidak menyebut negara, tidak punya email berdomain negara, dan tidak memuat kota yang dikenali tidak bisa ditentukan negaranya.

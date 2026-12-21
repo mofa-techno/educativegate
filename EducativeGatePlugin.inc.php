@@ -126,7 +126,7 @@ class EducativeGatePlugin extends GenericPlugin {
 	 */
 	public static function needsDocx(array $details) {
 		$type = isset($details['fileType']) ? (string) $details['fileType'] : 'none';
-		return !in_array($type, array('docx', 'doc', 'none'), true);
+		return !in_array($type, array('docx', 'doc', 'odt', 'rtf', 'none'), true);
 	}
 
 	/** @see EducativeGateEngine::ignorableKeys() */
@@ -1186,6 +1186,27 @@ class EducativeGatePlugin extends GenericPlugin {
 			$request->getBaseUrl() . '/' . $this->getPluginPath() . '/styles/educativegate.css?v=' . $version,
 			array('contexts' => 'backend')
 		);
+		// Badge on the submissions list of the dashboard (a Vue list without a hook).
+		if (isset($args[1]) && $args[1] === 'dashboard/index.tpl' && $request->getContext()) {
+			$labels = array();
+			foreach (array('pass', 'revise', 'fail') as $status) {
+				$labels[$status] = __('plugins.generic.educativeGate.status.' . $status);
+			}
+			$config = array(
+				'url' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'statuses'),
+				'title' => __('plugins.generic.educativeGate.list.badgeTitle'),
+			);
+			$templateMgr->addJavaScript(
+				'educativeGateListConfig',
+				'window.educativeGateList = ' . json_encode($config) . ';',
+				array('inline' => true, 'contexts' => 'backend')
+			);
+			$templateMgr->addJavaScript(
+				'educativeGateList',
+				$request->getBaseUrl() . '/' . $this->getPluginPath() . '/js/submissionsList.js?v=' . $version,
+				array('contexts' => 'backend')
+			);
+		}
 		return false;
 	}
 

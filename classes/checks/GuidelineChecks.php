@@ -330,6 +330,87 @@ class GuidelineChecks
     }
 
     /**
+     * DOIs of the reference list looked up in Crossref: a DOI Crossref does not
+     * know, or one that leads to another work (its title is not in the entry).
+     * Skipped when Crossref cannot be reached from the server.
+     *
+     * @param callable|null $lookup fn(list<string> $dois): array doi => [status, title]
+     *        (default: CrossrefClient; tests pass their own)
+     */
+    public function doiVerify(Manuscript $m, bool $affects, ?callable $lookup = null): CheckResult
+    {
+        if (!$m->hasFileText()) {
+            return new CheckResult('doiVerify', CheckResult::SKIPPED, false, null, 'plugins.generic.educativeGate.check.noFileText');
+        }
+        $byDoi = [];
+        foreach ($m->getReferenceEntries() as $entry) {
+            foreach (CrossrefClient::doisIn($entry) as $doi) {
+                $byDoi[$doi] = $byDoi[$doi] ?? $entry;
+            }
+        }
+        if (!$byDoi) {
+            return new CheckResult('doiVerify', CheckResult::SKIPPED, false, null, 'plugins.generic.educativeGate.check.doiVerify.none');
+        }
+        $byDoi = array_slice($byDoi, 0, CrossrefClient::MAX_DOIS, true);
+        if ($lookup === null) {
+            $client = new CrossrefClient($m->contactEmail);
+            $lookup = function (array $dois) use ($client) {
+                return $client->lookup($dois);
+            };
+        }
+        $results = $lookup(array_keys($byDoi));
+        $found = $missing = $errors = 0;
+        $issues = [];
+        foreach ($byDoi as $doi => $entry) {
+            $r = $results[$doi] ?? ['status' => 'error'];
+            if ($r['status'] === 'missing') {
+                $missing++;
+                $issues[] = ['key' => 'doiNotFound', 'name' => $doi];
+            } elseif ($r['status'] === 'found') {
+                $found++;
+                if (!self::titleInEntry((string) ($r['title'] ?? ''), $entry)) {
+                    $issues[] = ['key' => 'doiOtherWork', 'name' => $doi, 'title' => (string) $r['title']];
+                }
+            } else {
+                $errors++;
+            }
+        }
+        if ($found + $missing === 0) {
+            return new CheckResult('doiVerify', CheckResult::SKIPPED, false, null,
+                'plugins.generic.educativeGate.check.doiVerify.unreachable', ['count' => count($byDoi)]);
+        }
+        $result = $this->result('doiVerify', $issues, $affects, round($found * 100 / max(1, $found + $missing), 1));
+        $result->summaryKey = 'plugins.generic.educativeGate.check.doiVerify.summary';
+        $result->summaryParams = ['count' => count($byDoi), 'found' => $found, 'missing' => $missing,
+            'other' => count($issues) - $missing, 'errors' => $errors];
+        return $result;
+    }
+
+    /**
+     * Does the entry contain the work's title? At least half of the title's
+     * longer words must be in the entry (titles of 3+ such words only).
+     */
+    private static function titleInEntry(string $title, string $entry): bool
+    {
+        $words = [];
+        foreach (preg_split('/[^\p{L}\p{N}]+/u', $title) as $w) {
+            $w = CitationParser::fold($w);
+            if (mb_strlen($w) >= 4 && !in_array($w, ['with', 'from', 'that', 'this', 'their', 'into', 'about', 'between', 'among', 'through', 'dalam', 'pada', 'untuk', 'dengan', 'terhadap', 'yang'], true)) {
+                $words[$w] = true;
+            }
+        }
+        if (count($words) < 3) {
+            return true;
+        }
+        $have = [];
+        foreach (preg_split('/[^\p{L}\p{N}]+/u', $entry) as $w) {
+            $have[CitationParser::fold($w)] = true;
+        }
+        $hits = count(array_intersect_key($words, $have));
+        return $hits * 2 >= count($words);
+    }
+
+    /**
      * Content the guidelines ask for (information only): a gap/novelty
      * statement and objectives in the Introduction; participants, data
      * collection, instruments and analysis in the Methods.
