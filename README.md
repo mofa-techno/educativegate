@@ -103,7 +103,7 @@ Semua pemeriksaan ini dapat dinyalakan atau dimatikan di pengaturan.
 | Pemeriksaan | Bawaan |
 |---|---|
 | Kesesuaian template IMRaD | Aktif, informasi |
-| Panjang naskah (4.000–8.000 kata, tanpa referensi) | Aktif, informasi |
+| Panjang naskah (3.000–8.000 kata, tanpa referensi) | Aktif, informasi |
 | Panjang abstrak (150–250 kata) | Aktif, informasi |
 | Fokus dan cakupan (kata kunci topik pendidikan) | Aktif, informasi |
 | Identitas tersembunyi (nama penulis di teks atau properti file) | Aktif, **Perlu Revisi** |
@@ -117,14 +117,16 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 |---|---|
 | Nama penulis tanpa gelar, minimal 2 kata, nama keluarga tidak disingkat; afiliasi mencantumkan negara | metadata kontributor |
 | Sitasi penulis-tahun (APA) cocok dengan daftar pustaka: sumber yang dikutip tetapi tidak ada di daftar pustaka, yang tahunnya berbeda (termasuk *n.d.*/*t.t.*), dan entri yang tidak pernah dikutip. Sitasi dengan *et al.*, *dkk.*, *&*, *and*, *dan*, penulis kedua, dan nama bergabung (*DeCuyper* = *De Cuyper*) dikenali | isi naskah dan daftar pustaka |
-| DOI di daftar pustaka diperiksa ke Crossref: DOI yang tidak dikenal (salah ketik atau dibuat-buat) dan DOI yang mengarah ke karya lain (judulnya tidak ada di entri). Paling banyak 60 DOI, 8 sekaligus, maksimal 20 detik. Dilewati bila server tidak bisa mengakses api.crossref.org | daftar pustaka dan Crossref |
+| DOI di daftar pustaka diperiksa ke Crossref: DOI yang tidak dikenal (salah ketik atau dibuat-buat) dan DOI yang mengarah ke karya lain (judulnya tidak ada di entri). Paling banyak 60 DOI, 3 sekaligus, maksimal 20 detik; DOI yang belum dijawab dicoba lagi dan jumlahnya ditampilkan. Dilewati bila server tidak bisa mengakses api.crossref.org | daftar pustaka dan Crossref |
 | Kebaruan referensi: minimal 80% referensi terbit dalam 10 tahun terakhir, dihitung dari tahun naskah dikirim (keduanya bisa diatur) | daftar pustaka |
 | Semua penulis yang tertulis di blok penulis naskah sudah dimasukkan ke *Contributors* (misalnya naskah 4 penulis, metadata 1 → Perlu Revisi, nama yang belum ada disebutkan) | blok penulis di naskah dibandingkan dengan metadata kontributor |
-| Abstrak 100–150 kata, tanpa sitasi | metadata abstrak |
+| Judul maksimal 18 kata (bisa diatur) | metadata judul |
+| Abstrak 150–250 kata (bisa diatur), tanpa sitasi | metadata abstrak |
 | Kata kunci dipisah titik koma (;) | baris "Keywords:" di naskah |
-| Bagian: Introduction, Materials and Methods, Results and Discussion, Conclusions, References (Acknowledgment disarankan) | judul bagian di naskah |
+| Bagian: Introduction, Materials and Methods, Results and Discussion, Conclusions, References (Acknowledgment disarankan); petunjuk dan halaman checklist bawaan templat sudah dihapus | judul bagian dan isi naskah |
+| Tujuh deklarasi wajib: Author Contributions, Funding, Conflict of Interest, Ethical Approval, Informed Consent, Data Availability, Declaration of Generative AI Use. Yang dilaporkan: pernyataan yang belum ada, kosong, masih berisi kurung siku atau beberapa pilihan templat, dan persetujuan etik tanpa nomor. *Not applicable*, *None*, dan *Not used* dianggap lengkap (`classes/checks/DeclarationChecks.php`) | isi naskah |
 | Minimal 25 referensi, DOI dicantumkan, gaya APA 7th | daftar referensi |
-| Introduction memuat gap/novelty dan tujuan; Methods memuat subjek, pengumpulan data, instrumen, analisis | isi bagian (hanya informasi) |
+| Introduction memuat gap/novelty dan tujuan; Methods memuat subjek, pengumpulan data, instrumen, analisis; Conclusions maksimal 200 kata | isi bagian (hanya informasi) |
 
 ## Tampilan
 
@@ -161,6 +163,9 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 | Periksa domain email penulis | Ya |
 | Wajib ORCID | Tidak wajib (pilihan: penulis asing, semua penulis) |
 | Bandingkan penulis di naskah dengan Contributors | Ya |
+| Deklarasi wajib | Ya |
+| Jumlah kata maksimal pada judul | 18 |
+| Panjang abstrak / naskah | 150–250 / 3.000–8.000 kata |
 | Sitasi vs daftar pustaka | Ya |
 | Kebaruan referensi | Ya: minimal 80% terbit dalam 10 tahun terakhir |
 | Identitas tersembunyi: izinkan nama penulis di atas abstrak | Ya |
@@ -182,7 +187,7 @@ EducativeGateHandler.inc.php             /educativegate: rekap dan aksi tombol (
 classes/*.inc.php                  bagian yang memakai OJS: data naskah, tabel, email, migrasi
 classes/EducativeGateEngine.php          menjalankan semua pemeriksaan → laporan (tanpa OJS)
 classes/EducativeGateSettings.php        nama, tipe, dan nilai bawaan pengaturan
-classes/checks/                    LanguageCheck, AuthorCountryCheck, ReferenceManagerCheck, OptionalChecks
+classes/checks/                    LanguageCheck, AuthorCountryCheck, ReferenceManagerCheck, GuidelineChecks, DeclarationChecks, OptionalChecks
 classes/docx/DocxParser.php        pembaca .docx (field code, content control, baris, text box, footnote, properti file)
 classes/docx/DocParser.php         pembaca .doc Word 97–2003 (OLE, piece table, field code, properti file)
 classes/docx/OdtParser.php         pembaca .odt (reference mark Zotero/Mendeley, field mark, catatan kaki, meta.xml)
@@ -223,6 +228,8 @@ Paket juga bisa dibuat di komputer sendiri: `sh tools/build-package.sh` (hasilny
 - *Identitas tersembunyi* secara bawaan tidak menandai nama di blok penulis (di atas abstrak), sehingga bisa aktif bersama *Penulis di naskah vs Contributors*. Untuk telaah buta penuh, matikan pilihan *izinkan nama penulis di atas abstrak*.
 - *Sitasi vs daftar pustaka* hanya membaca gaya penulis-tahun (APA). Naskah bergaya nomor ([1], [2]) dilewati. Singkatan institusi yang berbeda antara sitasi dan daftar pustaka (misalnya *Kemendikbud* dan *Kementerian Pendidikan…*) bisa terbaca tidak cocok; editor bisa mengabaikan poin itu.
 - Afiliasi yang tidak menyebut negara, tidak punya email berdomain negara, dan tidak memuat kota yang dikenali tidak bisa ditentukan negaranya.
+- *Deklarasi* hanya memeriksa apakah pernyataan ada dan lengkap. Benar tidaknya isi pernyataan tetap dinilai editor dan reviewer.
+- Kota pada afiliasi, porsi sumber primer (>80%), dan urutan abjad kata kunci belum diperiksa otomatis.
 - Mode **Otomatis** (menolak naskah langsung) dan pemeriksaan kemiripan (iThenticate/Turnitin) belum dibuat.
 
 ## Uji coba sebelum dipakai

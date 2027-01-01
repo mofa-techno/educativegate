@@ -75,6 +75,9 @@ class Manuscript
         if (!$this->referencesIndexResolved) {
             $this->referencesIndexResolved = true;
             foreach ($this->paragraphs as $i => $p) {
+                if (preg_match('/^\s*author checklist\b/iu', $p['text'])) {
+                    break; // checklist page of the article template: has a "References" row
+                }
                 if (preg_match(self::REFERENCES_HEADING, $p['text'])) {
                     $this->referencesIndex = $i; // keep the last one
                 }
@@ -123,7 +126,11 @@ class Manuscript
         foreach (array_slice($this->paragraphs, $idx + 1) as $p) {
             $t = trim($p['text']);
             // Stop at an appendix / next major heading
-            if (preg_match('/^\s*(appendix|appendices|lampiran|biographies|about the authors?)\b/i', $t) && mb_strlen($t) < 60) {
+            if (preg_match('/^\s*(appendix|appendices|lampiran|biographies|about the authors?|author checklist)\b/i', $t) && mb_strlen($t) < 60) {
+                break;
+            }
+            // Declarations placed after the reference list are not references
+            if (DeclarationChecks::isHeading($t)) {
                 break;
             }
             if (mb_strlen($t) >= 15) {
@@ -174,16 +181,28 @@ class Manuscript
     }
 
     /**
-     * Text of the first section whose heading matches the regex (up to the next heading).
+     * Text of the first section whose heading matches the regex, up to the next
+     * heading, or, with $endRegexes, up to the next heading that matches one of
+     * them (so that subheadings such as "Research Design" stay in the section).
+     *
+     * @param string[] $endRegexes
      */
-    public function sectionText(string $headingRegex): string
+    public function sectionText(string $headingRegex, array $endRegexes = []): string
     {
         $in = false;
         $out = [];
         foreach ($this->paragraphs as $p) {
             if (self::isHeading($p)) {
                 if ($in) {
-                    break;
+                    $ends = !$endRegexes;
+                    foreach ($endRegexes as $re) {
+                        $ends = $ends || preg_match($re, trim($p['text']));
+                    }
+                    if ($ends) {
+                        break;
+                    }
+                    $out[] = $p['text'];
+                    continue;
                 }
                 $in = (bool) preg_match($headingRegex, trim($p['text']));
                 continue;

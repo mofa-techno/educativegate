@@ -24,7 +24,7 @@ jobs:
           coverage: none
 
       - name: Tests
-        run: php tests/run.php
+        run: php tests/run.php && php tests/settings_save.php
 
       - name: Version in version.xml matches the tag
         run: |

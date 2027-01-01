@@ -237,6 +237,8 @@ class EducativeGateHandler extends Handler {
 				'authorsScore' => $r['score_authors'],
 				'references' => $r['score_references'],
 				'date' => $r['date_created'],
+				'day' => $day,
+				'time' => substr((string) $r['date_created'], 11, 5),
 				'editorAction' => $r['editor_action'],
 				'editors' => array_values(array_intersect_key($editorNames, array_flip($editors))),
 				'editorsText' => implode(', ', array_intersect_key($editorNames, array_flip($editors))),

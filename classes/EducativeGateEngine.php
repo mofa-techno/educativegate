@@ -13,6 +13,7 @@ namespace EducativeGate;
 
 use EducativeGate\checks\AuthorCountryCheck;
 use EducativeGate\checks\CheckResult;
+use EducativeGate\checks\DeclarationChecks;
 use EducativeGate\checks\GuidelineChecks;
 use EducativeGate\checks\LanguageCheck;
 use EducativeGate\checks\Manuscript;
@@ -30,9 +31,11 @@ class EducativeGateEngine
     public const OPTIONAL_CHECKS = [
         'authorFormat' => 'checkAuthorFormat',
         'authorMatch' => 'checkAuthorMatch',
+        'titleLength' => 'checkTitle',
         'abstractLength' => 'checkAbstractLength',
         'keywords' => 'checkKeywords',
         'template' => 'checkTemplate',
+        'declarations' => 'checkDeclarations',
         'referenceList' => 'checkReferenceList',
         'citationMatch' => 'checkCitationMatch',
         'referenceRecency' => 'checkReferenceRecency',
@@ -96,6 +99,10 @@ class EducativeGateEngine
                 return $ref;
             case 'template':
                 return $guidelines->structure($m, $affects);
+            case 'declarations':
+                return (new DeclarationChecks())->run($m, $affects);
+            case 'titleLength':
+                return $guidelines->titleLength($m, (int) $s['titleMaxWords'], $affects);
             case 'authorFormat':
                 // Mode "all": the other authors' ORCID is checked with the author details.
                 return $guidelines->authorFormat($m, $affects, EducativeGateSettings::orcidMode($s) === 'all', (string) $s['homeCountry']);

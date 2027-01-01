@@ -47,9 +47,14 @@ class CrossrefClient
         $agent = 'EducativeGate (OJS plugin; https://github.com/mofa-techno/educativegate'
             . ($this->mailto !== '' ? '; mailto:' . $this->mailto : '') . ')';
         $results = [];
+        $answered = false;
         $start = microtime(true);
-        // Eight at a time: Crossref asks for few parallel requests.
-        foreach (array_chunk($dois, 8) as $chunk) {
+        // Three at a time: Crossref refuses (429) more parallel requests. DOIs
+        // without an answer are asked again, after a pause, while there is time.
+        $queue = array_chunk($dois, 3);
+        $tries = [];
+        while ($queue) {
+            $chunk = array_shift($queue);
             if (microtime(true) - $start > self::TIME_BUDGET) {
                 break;
             }
@@ -78,16 +83,28 @@ class CrossrefClient
             } while ($running && $status === CURLM_OK);
             $unreachable = true;
             foreach ($handles as $doi => $h) {
-                $results[$doi] = self::parseResponse((int) curl_getinfo($h, CURLINFO_HTTP_CODE), (string) curl_multi_getcontent($h));
-                if ($results[$doi]['status'] !== 'error') {
+                $code = (int) curl_getinfo($h, CURLINFO_HTTP_CODE);
+                $results[$doi] = self::parseResponse($code, (string) curl_multi_getcontent($h));
+                if ($code > 0) { // any answer, also "too many requests"
                     $unreachable = false;
                 }
                 curl_multi_remove_handle($multi, $h);
                 curl_close($h);
             }
             curl_multi_close($multi);
-            if ($unreachable) {
+            if ($unreachable && !$answered) {
                 break;   // no answer at all: the server cannot reach Crossref
+            }
+            $answered = true;
+            $again = [];
+            foreach ($chunk as $doi) {
+                if ($results[$doi]['status'] === 'error' && ($tries[$doi] = ($tries[$doi] ?? 0) + 1) < 3) {
+                    $again[] = $doi;
+                }
+            }
+            if ($again) {
+                $queue[] = $again;
+                usleep(700000);
             }
         }
         foreach ($dois as $doi) {

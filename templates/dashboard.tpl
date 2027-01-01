@@ -79,32 +79,32 @@
 			</div>
 			{if $educativeGateRows}
 				<div class="educativegate-scroll">
-				<table>
+				<table class="educativegate-recap__table">
 					<thead>
 						<tr>
-							<th scope="col">ID</th>
+							<th scope="col" class="educativegate-recap__id">ID</th>
 							<th scope="col">{translate key="plugins.generic.educativeGate.dashboard.submission"}</th>
-							<th scope="col">EducativeGate</th>
-							<th scope="col" class="educativegate-num">{translate key="plugins.generic.educativeGate.checkName.language"}</th>
-							<th scope="col" class="educativegate-num">{translate key="plugins.generic.educativeGate.dashboard.foreignAuthors"}</th>
-							<th scope="col" class="educativegate-num">{translate key="plugins.generic.educativeGate.checkName.references"}</th>
-							<th scope="col">{translate key="plugins.generic.educativeGate.dashboard.checked"}</th>
-							<th scope="col">{translate key="plugins.generic.educativeGate.dashboard.editors"}</th>
+							<th scope="col" class="educativegate-recap__status">EducativeGate</th>
+							<th scope="col" class="educativegate-num educativegate-recap__score">{translate key="plugins.generic.educativeGate.checkName.language"}</th>
+							<th scope="col" class="educativegate-num educativegate-recap__score">{translate key="plugins.generic.educativeGate.dashboard.foreignAuthors"}</th>
+							<th scope="col" class="educativegate-num educativegate-recap__score">{translate key="plugins.generic.educativeGate.checkName.references"}</th>
+							<th scope="col" class="educativegate-recap__date">{translate key="plugins.generic.educativeGate.dashboard.checked"}</th>
+							<th scope="col" class="educativegate-recap__editors">{translate key="plugins.generic.educativeGate.dashboard.editors"}</th>
 						</tr>
 					</thead>
 					<tbody>
 						{foreach from=$educativeGateRows item=r}
 							<tr class="gridRow" data-submission="{$r.submissionId}"{if $r.canRun} data-can-run="1"{/if}>
-								<td>{$r.submissionId}</td>
-								<td><a href="{$r.url|escape}#educativegate">{$r.title|escape|truncate:90}</a><div class="educativegate-muted">{$r.authors|escape}</div></td>
-								<td class="educativegate-nowrap educativegate-recap__status">
+								<td class="educativegate-recap__id">{$r.submissionId}</td>
+								<td><a class="educativegate-recap__title" href="{$r.url|escape}#educativegate" title="{$r.title|escape}">{$r.title|escape}</a><div class="educativegate-muted">{$r.authors|escape}</div></td>
+								<td class="educativegate-recap__status">
 									<span class="{$egBadges[$r.status]|default:'pkpBadge'}">{translate key="plugins.generic.educativeGate.status.`$r.status`"}</span>
 									{if $r.editorAction}<div class="educativegate-muted">{translate key="plugins.generic.educativeGate.editorAction.`$r.editorAction`"}</div>{/if}
 								</td>
 								<td class="educativegate-num">{if isset($r.language)}{$r.language}%{else}—{/if}</td>
 								<td class="educativegate-num">{if isset($r.authorsScore)}{$r.authorsScore}{else}—{/if}</td>
 								<td class="educativegate-num">{if isset($r.references)}{$r.references}%{else}—{/if}</td>
-								<td class="educativegate-nowrap educativegate-recap__date">{$r.date|escape}</td>
+								<td class="educativegate-recap__date" title="{$r.date|escape}">{$r.day|escape}<div class="educativegate-muted">{$r.time|escape}</div></td>
 								<td>{$r.editorsText|escape}</td>
 							</tr>
 						{/foreach}

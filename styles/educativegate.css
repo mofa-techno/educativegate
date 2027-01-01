@@ -269,7 +269,7 @@
 	display: flex;
 	gap: 1rem;
 	flex-wrap: wrap;
-	margin-bottom: 2rem;
+	margin-bottom: 1.5rem;
 }
 
 .educativegate-totals .pkp_controllers_grid {
@@ -278,14 +278,16 @@
 }
 
 .educativegate-totals a {
-	display: block;
-	padding: 1rem;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.75rem 1rem;
 	color: inherit;
 	text-decoration: none;
 }
 
 .educativegate-totals .educativegate-total__number {
-	display: block;
 	font-size: 2rem;
 	font-weight: 700;
 	line-height: 2.5rem;
@@ -471,10 +473,37 @@
 .educativegate-newfiles { margin: 0.75rem 0; padding: 0.6rem 0.9rem; border-left: 4px solid #e08914; background: #fff7ec; }
 .educativegate-newfiles ul { margin: 0.3rem 0 0.3rem 1.1rem; padding: 0; list-style: disc; }
 
+/* Recap page: wider than OJS's 62rem, so the table fits without scrolling sideways */
+.pkp_page_educativegate .app__page { max-width: 80rem; }
+
 /* Recap: filters */
-.educativegate-filters { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: flex-end; margin: 1rem 0; }
-.educativegate-filters label { display: flex; flex-direction: column; font-size: 0.875rem; gap: 0.2rem; }
-.educativegate-filters select, .educativegate-filters input { min-height: 2rem; }
+.educativegate-filters { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-end; margin: 0 0 1.5rem; }
+.educativegate-filters label { display: flex; flex-direction: column; font-size: 0.8125rem; gap: 0.25rem; color: rgba(0, 0, 0, 0.54); }
+.educativegate-filters select,
+.educativegate-filters input { box-sizing: border-box; height: 2.25rem; padding: 0 0.5rem; border: 1px solid #bbb; border-radius: 2px; background: #fff; font: inherit; font-size: 0.875rem; color: rgba(0, 0, 0, 0.84); }
+.educativegate-filters select { min-width: 10rem; max-width: 16rem; }
+.educativegate-filters a.pkp_button { text-decoration: none; }
+
+/* Recap: list of submissions. Fixed columns; the title takes the space left. */
+.educativegate-grid .educativegate-recap__table { table-layout: fixed; width: 100%; min-width: 57rem; }
+.educativegate-grid .educativegate-recap__table th { vertical-align: bottom; }
+.educativegate-grid .educativegate-recap__table td { padding-top: 0.75rem; padding-bottom: 0.75rem; vertical-align: top; }
+.educativegate-grid .educativegate-recap__table th,
+.educativegate-grid .educativegate-recap__table td { padding-left: 0.5rem; padding-right: 0.5rem; }
+.educativegate-grid .educativegate-recap__table tr > :first-child { padding-left: 1rem; }
+.educativegate-grid .educativegate-recap__table tr > :last-child { padding-right: 1rem; }
+.educativegate-grid .educativegate-recap__table tbody tr:hover td { background: #f7f9fa; }
+.educativegate-grid .educativegate-recap__table .educativegate-muted { font-size: 0.8125rem; line-height: 1.25rem; }
+.educativegate-grid .educativegate-recap__table .educativegate-num,
+.educativegate-grid .educativegate-recap__table .educativegate-recap__date { font-variant-numeric: tabular-nums; }
+.educativegate-grid .educativegate-recap__table th.educativegate-recap__id { width: 4rem; }
+.educativegate-grid .educativegate-recap__table th.educativegate-recap__status { width: 11.5rem; }
+.educativegate-grid .educativegate-recap__table th.educativegate-recap__score { width: 5.5rem; }
+.educativegate-grid .educativegate-recap__table th.educativegate-recap__date { width: 7.5rem; }
+.educativegate-grid .educativegate-recap__table th.educativegate-recap__editors { width: 9rem; }
+.educativegate-grid .educativegate-recap__table .educativegate-recap__status .educativegate-muted { margin-top: 0.25rem; }
+.educativegate-grid .educativegate-recap__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.35rem; font-weight: 600; overflow-wrap: break-word; }
+.educativegate-grid .educativegate-recap__table .educativegate-recap__date { padding-left: 1.25rem; }
 .educativegate-bulk__progress { margin-left: 0.5rem; }
 
 /* Badge on the dashboard submissions list */

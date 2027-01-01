@@ -139,6 +139,33 @@ class GuidelineChecks
         );
     }
 
+    /** Conclusions: at most this many words (information only) */
+    public const CONCLUSION_MAX_WORDS = 200;
+
+    /** Text of the article template that must not be in a submitted manuscript */
+    public const TEMPLATE_TEXT = [
+        '/^author checklist\b/iu',
+        '/\(maximum 18 words\)\s*$/iu',
+        '/^write one paragraph of 150.{1,3}250 words that can be read on its own/iu',
+        '/^replace the guidance in this template/iu',
+        '/^all statements below are mandatory in every article/iu',
+        '/^use apa 7th edition and a reference manager such as/iu',
+        '/\b0000-0000-0000-0000\b/',
+        '/\bname@university\.edu\b/i',
+    ];
+
+    /**
+     * Title: not longer than the Author Guidelines allow.
+     */
+    public function titleLength(Manuscript $m, int $max, bool $affects): CheckResult
+    {
+        $words = Manuscript::wordCount($m->title);
+        $result = $this->result('titleLength', $words > $max ? [['key' => 'titleWords', 'name' => $words . ' / ' . $max]] : [], $affects, $words);
+        $result->summaryKey = 'plugins.generic.educativeGate.check.titleLength.summary';
+        $result->summaryParams = ['words' => $words, 'max' => $max];
+        return $result;
+    }
+
     /**
      * Abstract: word range, no citations.
      */
@@ -221,10 +248,30 @@ class GuidelineChecks
                 $optionalMissing[] = $key;
             }
         }
+        // The journal publishes in English only: no Indonesian abstract in the file.
+        $indonesianAbstract = false;
+        foreach ($m->getBodyParagraphs() as $p) {
+            if (preg_match('/^\s*abstrak\b/iu', (string) $p['text'])) {
+                $indonesianAbstract = true;
+                $issues[] = ['key' => 'indonesianAbstract', 'name' => ''];
+                break;
+            }
+        }
+        // Instructions of the article template that were not deleted.
+        $leftover = [];
+        foreach ($m->paragraphs as $p) {
+            foreach (self::TEMPLATE_TEXT as $i => $re) {
+                if (!isset($leftover[$i]) && preg_match($re, trim((string) $p['text']))) {
+                    $leftover[$i] = true;
+                    $issues[] = ['key' => 'templateText', 'name' => mb_substr(trim((string) $p['text']), 0, 70)];
+                }
+            }
+        }
         $total = count(self::SECTIONS);
         $result = $this->result('template', $issues, $affects, $total - count($missing));
-        $result->summaryKey = $missing ? 'plugins.generic.educativeGate.check.template.missing' : 'plugins.generic.educativeGate.check.template.ok';
-        $result->summaryParams = ['missing' => implode(', ', $missing), 'found' => $total - count($missing), 'total' => $total];
+        $result->summaryKey = $missing ? 'plugins.generic.educativeGate.check.template.missing'
+            : ($indonesianAbstract ? 'plugins.generic.educativeGate.check.guideline.issues' : ($leftover ? 'plugins.generic.educativeGate.check.template.leftover' : 'plugins.generic.educativeGate.check.template.ok'));
+        $result->summaryParams = ['missing' => implode(', ', $missing), 'found' => $total - count($missing), 'total' => $total, 'count' => count($issues)];
         $result->details['missing'] = $missing;
         $result->details['optionalMissing'] = $optionalMissing;
         return $result;
@@ -380,7 +427,7 @@ class GuidelineChecks
                 'plugins.generic.educativeGate.check.doiVerify.unreachable', ['count' => count($byDoi)]);
         }
         $result = $this->result('doiVerify', $issues, $affects, round($found * 100 / max(1, $found + $missing), 1));
-        $result->summaryKey = 'plugins.generic.educativeGate.check.doiVerify.summary';
+        $result->summaryKey = 'plugins.generic.educativeGate.check.doiVerify.' . ($errors ? 'partial' : 'summary');
         $result->summaryParams = ['count' => count($byDoi), 'found' => $found, 'missing' => $missing,
             'other' => count($issues) - $missing, 'errors' => $errors];
         return $result;
@@ -413,15 +460,17 @@ class GuidelineChecks
     /**
      * Content the guidelines ask for (information only): a gap/novelty
      * statement and objectives in the Introduction; participants, data
-     * collection, instruments and analysis in the Methods.
+     * collection, instruments and analysis in the Methods; length of the Conclusions.
      */
     public function content(Manuscript $m): CheckResult
     {
         if (!$m->hasFileText()) {
             return new CheckResult('content', CheckResult::SKIPPED, false, null, 'plugins.generic.educativeGate.check.noFileText');
         }
-        $intro = mb_strtolower($m->sectionText(self::SECTIONS['introduction']));
-        $method = mb_strtolower($m->sectionText(self::SECTIONS['method']));
+        // Subheadings belong to the section: read on until the next main section.
+        $s = self::SECTIONS;
+        $intro = mb_strtolower($m->sectionText($s['introduction'], [$s['method'], $s['results'], $s['references']]));
+        $method = mb_strtolower($m->sectionText($s['method'], [$s['results'], $s['discussion'], $s['conclusion'], $s['references']]));
         $wanted = [
             'introGap' => [$intro, '/\b(gap|novelty|limited (studies|research)|few (studies|researchers)|has not been|have not been|no (previous )?(study|studies|research)|unexplored|lack of)\b/u'],
             'introObjective' => [$intro, '/\b(aims? (to|at)|objectives?|purpose of this|this (study|research|paper) (aims|seeks|intends|investigates))\b/u'],
@@ -436,7 +485,12 @@ class GuidelineChecks
                 $issues[] = ['key' => $key, 'name' => ''];
             }
         }
-        $result = $this->result('content', $issues, false, count($wanted) - count($issues));
+        $found = count($wanted) - count($issues);
+        $conclusion = Manuscript::wordCount($m->sectionText($s['conclusion'], [self::OPTIONAL_SECTIONS['acknowledgment'], '/^\W*declarations?\b/iu', $s['references']]));
+        if ($conclusion > self::CONCLUSION_MAX_WORDS) {
+            $issues[] = ['key' => 'conclusionLong', 'name' => $conclusion . ' / ' . self::CONCLUSION_MAX_WORDS];
+        }
+        $result = $this->result('content', $issues, false, $found);
         $result->status = $issues ? CheckResult::INFO : CheckResult::PASS;
         return $result;
     }
