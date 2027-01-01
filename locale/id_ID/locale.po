@@ -837,7 +837,7 @@ msgid "plugins.generic.educativeGate.stage.files.moved"
 msgstr "Sudah di Submission Files"
 
 msgid "plugins.generic.educativeGate.stage.files.hint"
-msgstr "File naskah yang dilampirkan penulis di Pre-Review Discussions. Memindahkan file akan menaruh salinannya di Submission Files sebagai Article Text (lampiran di diskusi tetap ada). EducativeGate tidak berjalan sendiri: tekan Jalankan Ulang EducativeGate bila sudah siap."
+msgstr "EducativeGate tidak membaca file ini selama hanya ada di diskusi. Tekan Pindahkan ke Submission Files dulu (lampiran di diskusi tetap ada), lalu jalankan EducativeGate."
 
 msgid "plugins.generic.educativeGate.stage.files.moving"
 msgstr "Memindahkan file…"
@@ -1011,7 +1011,7 @@ msgid "plugins.generic.educativeGate.newFiles.title"
 msgstr "Ada file baru sejak pemeriksaan EducativeGate terakhir"
 
 msgid "plugins.generic.educativeGate.newFiles.hint"
-msgstr "EducativeGate tidak berjalan sendiri: tekan Periksa Ulang (atau Mulai EducativeGate) untuk memeriksa file baru ini."
+msgstr "File di Submission Files dibaca pada pemeriksaan berikutnya. File di diskusi tidak: pindahkan dulu ke Submission Files, lalu jalankan EducativeGate."
 
 msgid "plugins.generic.educativeGate.newFiles.where.submission"
 msgstr "Submission Files"
@@ -1162,3 +1162,6 @@ msgstr "{$count} DOI: {$found} ditemukan di Crossref, {$missing} tidak dikenal C
 
 msgid "plugins.generic.educativeGate.issue.indonesianAbstract"
 msgstr "Abstrak berbahasa Indonesia masih ada di naskah; hapus beserta kata kuncinya. Jurnal hanya terbit dalam bahasa Inggris."
+
+msgid "plugins.generic.educativeGate.stage.nextFile"
+msgstr "File yang akan diperiksa:"

@@ -369,6 +369,11 @@ $m = $text(['References', 'Lee, A. (2024). Dance. https://doi.org/10.1000/a1', '
 $r = $g->doiVerify($m, true, function () { return ['10.1000/a1' => ['status' => 'found', 'title' => 'Dance'], '10.1000/a2' => ['status' => 'error']]; });
 $expect('doiVerify: DOIs without an answer are counted in the summary', substr($r->summaryKey, -7) === 'partial' && $r->summaryParams['errors'] === 1);
 
+// The panel goes between Submission Files and Pre-Review Discussions.
+$stage = '<div class="pkp_workflow_sidebar"></div><div class="pkp_workflow_content"><script>a</script><div id="submissionFilesGridDiv"></div><script>b</script><div id="queriesGrid"></div></div>';
+$expect('panel: below Submission Files, above the discussions', strpos(\EducativeGate\PanelPosition::insert($stage, '[P]'), '<script>b</script>[P]<div id="queriesGrid"') !== false);
+$expect('panel: at the top of an unknown stage template', \EducativeGate\PanelPosition::insert('<div class="pkp_workflow_content">x</div>', '[P]') === '<div class="pkp_workflow_content">[P]x</div>');
+
 // Every check and finding has its text in both languages.
 $used = [];
 foreach (glob("$root/classes/checks/*.php") as $file) {
