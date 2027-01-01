@@ -521,6 +521,16 @@ class EducativeGatePlugin extends GenericPlugin {
 	}
 
 	/**
+	 * Name of the file the next check reads (not a file that is only in a discussion).
+	 */
+	public function fileToCheck($submission) {
+		require_once(__DIR__ . '/classes/EducativeGateDataCollector.inc.php');
+		$collector = new EducativeGateDataCollector();
+		$file = $collector->findManuscriptFile($submission, true);
+		return $file ? (string) $file->getLocalizedData('name') : '';
+	}
+
+	/**
 	 * Manuscript files attached to the Submission stage discussions
 	 * (Pre-Review Discussions), newest first, with whether each is already
 	 * in Submission Files.
@@ -700,8 +710,8 @@ class EducativeGatePlugin extends GenericPlugin {
 	}
 
 	/**
-	 * Put the EducativeGate panel (Start button + progress bar) at the top of the
-	 * Submission stage of the workflow. OJS 3.3 has no hook inside that
+	 * Put the EducativeGate panel (Start button + progress bar) in the Submission
+	 * stage of the workflow, below Submission Files. OJS 3.3 has no hook inside that
 	 * template, so the panel is inserted into its rendered HTML.
 	 */
 	public function addSubmissionStagePanel($hookName, $args) {
@@ -777,8 +787,11 @@ class EducativeGatePlugin extends GenericPlugin {
 				'educativeGateStageCanRun' => $this->canRunCheck($submission),
 				'educativeGateStageRunUrl' => json_encode($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'run'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES),
 				'educativeGateStageEmailUrl' => json_encode($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'email'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES),
-				'educativeGateStageFiles' => $this->discussionFiles($submission),
-				'educativeGateStageNewFiles' => $this->newFilesSince($submission, $report),
+				// Only the files still waiting: once moved they are listed in Submission Files.
+				'educativeGateStageFiles' => array_values(array_filter($this->discussionFiles($submission), function ($f) {
+					return !$f['moved'];
+				})),
+				'educativeGateStageNextFile' => $this->fileToCheck($submission),
 				'educativeGateStageMoveUrl' => json_encode($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'moveFile'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES),
 				'educativeGateStageDiscussUrl' => json_encode($request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'discussion'), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES),
 				'educativeGateStageText' => json_encode(array(
@@ -798,12 +811,8 @@ class EducativeGatePlugin extends GenericPlugin {
 				), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
 			));
 			$panel = $templateMgr->fetch($this->getTemplateResource('submissionStage.tpl'));
-			$marker = '<div class="pkp_workflow_content">';
-			$pos = strpos($html, $marker);
 			$result =& $args[4];
-			$result = $pos === false
-				? $panel . $html
-				: substr($html, 0, $pos + strlen($marker)) . $panel . substr($html, $pos + strlen($marker));
+			$result = \EducativeGate\PanelPosition::insert($html, $panel);
 		} catch (Throwable $e) {
 			error_log('EducativeGate: could not add the submission stage panel: ' . $e->getMessage());
 			$rendering = false;

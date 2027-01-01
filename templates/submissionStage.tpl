@@ -19,8 +19,33 @@
 
 	<div class="educativegate-body">
 		<p class="educativegate-muted">{translate key="plugins.generic.educativeGate.stage.intro"}</p>
-		{* Files uploaded after the last check: EducativeGate does not run by itself. *}
-		{if $educativeGateStageNewFiles}<div class="educativegate-newfiles"><strong>{translate key="plugins.generic.educativeGate.newFiles.title"}</strong><ul>{foreach from=$educativeGateStageNewFiles item=nf}<li>{$nf.name|escape} · {translate key="plugins.generic.educativeGate.newFiles.where.`$nf.where`"} · {$nf.date|escape}</li>{/foreach}</ul><span>{translate key="plugins.generic.educativeGate.newFiles.hint"}</span></div>{/if}
+		{* The file the next check reads; a file that is only in a discussion is not read. *}
+		<p class="educativegate-stage__next">{translate key="plugins.generic.educativeGate.stage.nextFile"} <strong class="educativegate-stage__next-name">{if $educativeGateStageNextFile}{$educativeGateStageNextFile|escape}{else}—{/if}</strong></p>
+		{* Revised files the authors attached in a Submission stage discussion. *}
+		{if $educativeGateStageFiles}
+			<div class="educativegate-newfiles educativegate-stage__files">
+				<strong>{translate key="plugins.generic.educativeGate.stage.files.title"}</strong>
+				<ul class="educativegate-files">
+					{foreach from=$educativeGateStageFiles item=f}
+						<li class="educativegate-files__row" data-file="{$f.id|escape}">
+							<span class="educativegate-files__info">
+								<strong>{$f.name|escape}</strong>
+								<span class="educativegate-meta">{if $f.by}{$f.by|escape} · {/if}{$f.date|escape}{if $f.discussion} · {$f.discussion|escape|truncate:60}{/if}</span>
+							</span>
+							<span class="educativegate-files__action">
+								{if $f.moved}
+									<span class="pkpBadge pkpBadge--isSuccess">{translate key="plugins.generic.educativeGate.stage.files.moved"}</span>
+								{else}
+									<button type="button" class="pkp_button educativegate-stage__move"{if !$educativeGateStageEditorAssigned} disabled{/if}>{translate key="plugins.generic.educativeGate.stage.files.move"}</button>
+								{/if}
+							</span>
+						</li>
+					{/foreach}
+				</ul>
+				<p class="educativegate-hint">{translate key="plugins.generic.educativeGate.stage.files.hint"}</p>
+				<div class="educativegate-hint educativegate-stage__files-msg" aria-live="polite"></div>
+			</div>
+		{/if}
 		{if $educativeGateStageReport}<p class="educativegate-muted educativegate-last educativegate-stage__last">{$educativeGateStageLast|escape}</p>{/if}
 		<p class="educativegate-note educativegate-stage__assign"{if $educativeGateStageEditorAssigned} style="display:none"{/if}>{translate key="plugins.generic.educativeGate.stage.assignFirst"}</p>
 		<p class="educativegate-note educativegate-stage__notyours"{if !$educativeGateStageEditorAssigned || $educativeGateStageCanRun} style="display:none"{/if}>{translate key="plugins.generic.educativeGate.stage.notYourSubmission"}</p>
@@ -74,32 +99,6 @@
 			</div>
 		{else}
 			<div class="educativegate-result educativegate-stage__result" aria-live="polite" style="display:none"></div>
-		{/if}
-
-		{* Revised files the authors attached in a Submission stage discussion. *}
-		{if $educativeGateStageFiles}
-			<div class="educativegate-next educativegate-stage__files">
-				<div class="educativegate-next__title">{translate key="plugins.generic.educativeGate.stage.files.title"}</div>
-				<ul class="educativegate-files">
-					{foreach from=$educativeGateStageFiles item=f}
-						<li class="educativegate-files__row" data-file="{$f.id|escape}">
-							<span class="educativegate-files__info">
-								<strong>{$f.name|escape}</strong>
-								<span class="educativegate-meta">{if $f.by}{$f.by|escape} · {/if}{$f.date|escape}{if $f.discussion} · {$f.discussion|escape|truncate:60}{/if}</span>
-							</span>
-							<span class="educativegate-files__action">
-								{if $f.moved}
-									<span class="pkpBadge pkpBadge--isSuccess">{translate key="plugins.generic.educativeGate.stage.files.moved"}</span>
-								{else}
-									<button type="button" class="pkp_button educativegate-stage__move"{if !$educativeGateStageEditorAssigned} disabled{/if}>{translate key="plugins.generic.educativeGate.stage.files.move"}</button>
-								{/if}
-							</span>
-						</li>
-					{/foreach}
-				</ul>
-				<p class="educativegate-hint">{translate key="plugins.generic.educativeGate.stage.files.hint"}</p>
-				<div class="educativegate-hint educativegate-stage__files-msg" aria-live="polite"></div>
-			</div>
 		{/if}
 
 		{* Perlu Revisi: e-mail the author what to fix. *}
@@ -337,6 +336,7 @@
 				if (!r || !r.status) {ldelim} btn.prop('disabled', false); msg.text((r && r.content) || text.error); return; {rdelim}
 				row.find('.educativegate-files__action').html('<span class="pkpBadge pkpBadge--isSuccess">' + esc(text.movedState) + '</span>');
 				msg.text(text.moved);
+				if (r.content && r.content.nextFile) {ldelim} root.find('.educativegate-stage__next-name').text(r.content.nextFile); {rdelim}
 				button.addClass('pkp_button_primary');
 				// Refresh OJS's Submission Files grid on this page.
 				var scope = root.closest('.pkp_workflow_content');

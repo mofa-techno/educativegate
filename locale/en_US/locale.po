@@ -837,7 +837,7 @@ msgid "plugins.generic.educativeGate.stage.files.moved"
 msgstr "In Submission Files"
 
 msgid "plugins.generic.educativeGate.stage.files.hint"
-msgstr "Manuscript files the authors attached in Pre-Review Discussions. Moving one puts a copy in Submission Files as Article Text (the discussion keeps its attachment). EducativeGate does not run by itself: press Run EducativeGate again when you are ready."
+msgstr "EducativeGate does not read these files while they are only in a discussion. Press Move to Submission Files first (the discussion keeps its attachment), then run EducativeGate."
 
 msgid "plugins.generic.educativeGate.stage.files.moving"
 msgstr "Moving the file…"
@@ -1011,7 +1011,7 @@ msgid "plugins.generic.educativeGate.newFiles.title"
 msgstr "New file since the last EducativeGate check"
 
 msgid "plugins.generic.educativeGate.newFiles.hint"
-msgstr "EducativeGate does not run by itself: press Re-check (or Start EducativeGate) to check the new file."
+msgstr "Files in Submission Files are read at the next check. A file in a discussion is not: move it to Submission Files first, then run EducativeGate."
 
 msgid "plugins.generic.educativeGate.newFiles.where.submission"
 msgstr "Submission Files"
@@ -1162,3 +1162,6 @@ msgstr "{$count} DOIs: {$found} found in Crossref, {$missing} unknown to Crossre
 
 msgid "plugins.generic.educativeGate.issue.indonesianAbstract"
 msgstr "An Indonesian abstract (\"Abstrak\") is still in the manuscript; delete it, including its keywords. The journal publishes in English only."
+
+msgid "plugins.generic.educativeGate.stage.nextFile"
+msgstr "File that will be checked:"

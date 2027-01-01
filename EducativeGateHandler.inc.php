@@ -413,7 +413,10 @@ class EducativeGateHandler extends Handler {
 		if (!$file) {
 			return new JSONMessage(false, __('plugins.generic.educativeGate.stage.files.failed'));
 		}
-		return new JSONMessage(true, array('name' => (string) $file->getLocalizedData('name')));
+		return new JSONMessage(true, array(
+			'name' => (string) $file->getLocalizedData('name'),
+			'nextFile' => self::$plugin->fileToCheck($submission),
+		));
 	}
 
 	public function sendEmail($args, $request) {

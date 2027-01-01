@@ -508,3 +508,6 @@
 
 /* Badge on the dashboard submissions list */
 .educativegate-listbadge { display: inline-block; margin-left: 0.5rem; font-size: 0.75rem; vertical-align: middle; }
+.educativegate-stage__next { margin: 0 0 0.75rem; }
+.educativegate-newfiles .educativegate-hint { margin: 0.25rem 0 0; }
+.educativegate-newfiles ul.educativegate-files { list-style: none; margin: 0.25rem 0 0; }

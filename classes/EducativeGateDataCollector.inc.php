@@ -107,7 +107,7 @@ class EducativeGateDataCollector {
 		@unlink($tmp);
 	}
 
-	protected function findManuscriptFile($submission, $preferRevision) {
+	public function findManuscriptFile($submission, $preferRevision) {
 		$stages = $preferRevision
 			? array(SUBMISSION_FILE_REVIEW_REVISION, SUBMISSION_FILE_SUBMISSION)
 			: array(SUBMISSION_FILE_SUBMISSION);
