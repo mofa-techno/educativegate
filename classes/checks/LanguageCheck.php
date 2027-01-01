@@ -150,7 +150,10 @@ class LanguageCheck
             $t = trim($p['text']);
             if (preg_match('/^\s*abstrak\b/iu', $t)) {
                 // The heading may be its own paragraph; take the following text as excerpt.
-                $excerpt = mb_strlen($t) > 20 ? $t : trim($paragraphs[$i + 1]['text'] ?? '');
+                $excerpt = mb_strlen($t) > 20 ? $t : '';
+                for ($j = $i + 1; $excerpt === '' && $j < count($paragraphs); $j++) {
+                    $excerpt = trim($paragraphs[$j]['text']); // skip empty lines after the heading
+                }
                 return ['paragraph' => $i + 1, 'excerpt' => mb_substr($excerpt, 0, 300)];
             }
         }

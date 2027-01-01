@@ -101,7 +101,8 @@ class AuthorCountryCheck
                 $row['foreign'] = true;
                 $foreign++;
                 if ($this->affiliationLooksHome($affiliation, $home, $homeName)
-                    && !$this->mentionsCountry($affiliation, $country, $m->countryNames)) {
+                    && !$this->mentionsCountry($affiliation, $country, $m->countryNames)
+                    && self::placeCountry($affiliation, $m->countryNames) !== $country) {
                     $row['flags'][] = 'affiliationHome';
                 }
                 if ($checkEmail && $tld === $home) {
@@ -245,7 +246,7 @@ class AuthorCountryCheck
      * Used only after the country names and the e-mail domain.
      */
     public const PLACE_HINTS = [
-        'universiti' => 'MY', 'kuala lumpur' => 'MY', 'selangor' => 'MY', 'shah alam' => 'MY', 'putrajaya' => 'MY',
+        'universiti' => 'MY', 'institut pendidikan guru' => 'MY', 'darulaman' => 'MY', 'darul aman' => 'MY', 'kuala lumpur' => 'MY', 'selangor' => 'MY', 'shah alam' => 'MY', 'putrajaya' => 'MY',
         'penang' => 'MY', 'pulau pinang' => 'MY', 'johor' => 'MY', 'sabah' => 'MY', 'sarawak' => 'MY', 'perak' => 'MY',
         'kedah' => 'MY', 'kelantan' => 'MY', 'terengganu' => 'MY', 'pahang' => 'MY', 'negeri sembilan' => 'MY',
         'melaka' => 'MY', 'perlis' => 'MY', 'bangi' => 'MY', 'serdang' => 'MY', 'skudai' => 'MY',
