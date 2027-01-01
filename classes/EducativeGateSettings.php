@@ -23,6 +23,7 @@ class EducativeGateSettings
         'minForeignAuthors' => ['int', 1],
         'checkEmailDomain' => ['bool', true],
         'requireOrcid' => ['bool', false],     // old setting (foreign authors only); read by orcidMode()
+        'checkProvince' => ['bool', true],     // province of contributors from Indonesia (when the theme has the field)
         'orcidRequired' => ['string', ''],     // none | foreign | all ('' = from requireOrcid)
         // Check 3: reference manager
         'refPassThreshold' => ['int', 80],
@@ -64,6 +65,7 @@ class EducativeGateSettings
         'checkDuplicate' => ['bool', true],
         // Workflow
         'declineWithEducativeGate' => ['bool', true],
+        'revisionDays' => ['int', 14],          // days to send the revised manuscript; 0 = no limit
         'emailReviseSubject' => ['string', ''],
         'emailReviseBody' => ['string', ''],
         'emailFailSubject' => ['string', ''],

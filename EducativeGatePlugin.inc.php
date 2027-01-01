@@ -34,6 +34,7 @@ if (!defined('EDUCATIVEGATE_AUTOLOADER')) {
 }
 
 use EducativeGate\checks\CheckResult;
+use EducativeGate\RevisionDeadline;
 use EducativeGate\checks\Manuscript;
 use EducativeGate\EducativeGateEngine;
 use EducativeGate\EducativeGateSettings;
@@ -64,6 +65,9 @@ class EducativeGatePlugin extends GenericPlugin {
 			HookRegistry::register('queryform::execute', array($this, 'onDiscussionSaved'));
 			HookRegistry::register('LoadHandler', array($this, 'setPageHandler'));
 			HookRegistry::register('TemplateManager::display', array($this, 'addStyles'));
+			// The theme adds the Province field to the contributor form; here it is only read.
+			// Registered by the plugin too, so the value is also kept when a new version is made.
+			HookRegistry::register('Schema::get::author', array($this, 'addProvinceToSchema'));
 		}
 		return $success;
 	}
@@ -106,6 +110,23 @@ class EducativeGatePlugin extends GenericPlugin {
 				. (!empty($build['date']) ? ' (' . substr(preg_replace('/[^0-9T:\- ]/', '', $build['date']), 0, 10) . ')' : '');
 		}
 		return $label;
+	}
+
+	/** Province of a contributor (author_settings), entered in the contributor form of the journal's theme. */
+	public function addProvinceToSchema($hookName, $args) {
+		$schema =& $args[0];
+		$schema->properties->province = (object) array('type' => 'string', 'validation' => array('nullable'));
+		return false;
+	}
+
+	/**
+	 * Does the journal's theme have the Province field? Without it authors
+	 * cannot fill it in, so the province is not checked.
+	 */
+	public function themeAsksProvince($contextId) {
+		$context = Services::get('context')->get((int) $contextId);
+		$theme = $context ? basename((string) $context->getData('themePluginPath')) : '';
+		return $theme !== '' && is_file(Core::getBaseDir() . '/plugins/themes/' . $theme . '/classes/ContributorProvince.inc.php');
 	}
 
 	/**
@@ -196,6 +217,56 @@ class EducativeGatePlugin extends GenericPlugin {
 		return $settings;
 	}
 
+	/** Settings for a message to the author, with the last day for the revision ('' = no limit). */
+	public function mailSettings($submission, $contextId) {
+		$settings = $this->getSettings($contextId);
+		$earlier = $this->getReportDao()->getLatestEmailed($submission->getId());
+		$earlierDue = $earlier && !empty($earlier['date_due']) ? (string) $earlier['date_due'] : '';
+		$answered = $earlierDue !== '' && $this->newFilesSince($submission, array('date_created' => $earlier['date_emailed']));
+		$settings['revisionDue'] = RevisionDeadline::due(substr(Core::getCurrentDate(), 0, 10), (int) $settings['revisionDays'], $earlierDue, (bool) $answered);
+		return $settings;
+	}
+
+	/**
+	 * The last day for a revision the editor is still waiting for, or null:
+	 * nothing was asked, the author has sent a file, the latest result is
+	 * Passed, or the submission has left the Submission stage.
+	 *
+	 * @return array{date:string, daysLeft:int, late:bool, text:string}|null
+	 */
+	public function revisionDeadline($submission) {
+		if ((int) $submission->getData('status') !== STATUS_QUEUED || (int) $submission->getData('stageId') !== WORKFLOW_STAGE_ID_SUBMISSION) {
+			return null;
+		}
+		$dao = $this->getReportDao();
+		$asked = $dao->getLatestEmailed($submission->getId());
+		if (!$asked || empty($asked['date_due'])) {
+			return null;
+		}
+		$latest = $dao->getLatest($submission->getId());
+		if (($latest && $latest['status'] === CheckResult::PASS) || $this->newFilesSince($submission, array('date_created' => $asked['date_emailed']))) {
+			return null;
+		}
+		$due = substr((string) $asked['date_due'], 0, 10);
+		$left = RevisionDeadline::daysLeft(substr(Core::getCurrentDate(), 0, 10), $due);
+		return array(
+			'date' => $due,
+			'daysLeft' => $left,
+			'late' => $left < 0,
+			'text' => __('plugins.generic.educativeGate.deadline.' . ($left < 0 ? 'late' : ($left === 0 ? 'today' : 'left')), array(
+				'date' => RevisionDeadline::text($due, AppLocale::getLocale()),
+				'days' => abs($left),
+			)),
+		);
+	}
+
+	/** Settings for running the checks: the province only when the theme has the field. */
+	public function checkSettings($contextId) {
+		$settings = $this->getSettings($contextId);
+		$settings['checkProvince'] = $settings['checkProvince'] && $this->themeAsksProvince($contextId);
+		return $settings;
+	}
+
 	/**
 	 * Localized findings of a check (details['issues']).
 	 *
@@ -256,7 +327,7 @@ class EducativeGatePlugin extends GenericPlugin {
 			return null;
 		}
 		$contextId = (int) $submission->getData('contextId');
-		$settings = $this->getSettings($contextId);
+		$settings = $this->checkSettings($contextId);
 
 		require_once(__DIR__ . '/classes/EducativeGateDataCollector.inc.php');
 		try {
@@ -305,7 +376,8 @@ class EducativeGatePlugin extends GenericPlugin {
 		require_once(__DIR__ . '/classes/EducativeGateMailer.inc.php');
 		$mailer = new EducativeGateMailer();
 		try {
-			$message = $mailer->compose($submission, $context, $report, $this->getSettings($context->getId()));
+			$settings = $this->mailSettings($submission, $context->getId());
+			$message = $mailer->compose($submission, $context, $report, $settings);
 			// Subject and body edited by the editor in the preview.
 			if (is_array($override)) {
 				foreach (array('subject', 'body') as $field) {
@@ -322,7 +394,8 @@ class EducativeGatePlugin extends GenericPlugin {
 		if ($sent) {
 			if ($reportId) {
 				// From now on the author sees this result on their dashboard.
-				$this->getReportDao()->markEmailed($reportId);
+				$due = $settings['revisionDue'];
+				$this->getReportDao()->markEmailed($reportId, $due !== '' && $report['status'] !== CheckResult::FAIL && RevisionDeadline::isIn($message['body'], $due) ? $due : '');
 			}
 			$this->logEvent($submission, 'plugins.generic.educativeGate.log.emailSent', array(
 				'status' => __('plugins.generic.educativeGate.status.' . $report['status']),
@@ -424,7 +497,7 @@ class EducativeGatePlugin extends GenericPlugin {
 			$context = Application::getContextDAO()->getById($submission->getData('contextId'));
 			require_once(__DIR__ . '/classes/EducativeGateMailer.inc.php');
 			$mailer = new EducativeGateMailer();
-			$message = $mailer->composeDiscussion($submission, $context, $report['details'], $this->getSettings($context->getId()));
+			$message = $mailer->composeDiscussion($submission, $context, $report['details'], $settings = $this->mailSettings($submission, $context->getId()));
 			$form->setData('subject', $message['subject']);
 			$form->setData('comment', $mailer->toHtml($message['body']));
 
@@ -444,6 +517,7 @@ class EducativeGatePlugin extends GenericPlugin {
 			$session->setSessionVar(self::SESSION_DISCUSSION_QUERY, array(
 				'queryId' => (int) $query->getId(),
 				'reportId' => (int) $report['report_id'],
+				'due' => $settings['revisionDue'],
 			));
 		} catch (Throwable $e) {
 			error_log('EducativeGate: could not prefill the discussion: ' . $e->getMessage());
@@ -471,7 +545,8 @@ class EducativeGatePlugin extends GenericPlugin {
 				return false;
 			}
 			$dao = $this->getReportDao();
-			$dao->markEmailed($report['report_id']);
+			$due = isset($pending['due']) ? (string) $pending['due'] : '';
+			$dao->markEmailed($report['report_id'], $due !== '' && RevisionDeadline::isIn((string) $form->getData('comment'), $due) ? $due : '');
 			$user = Application::get()->getRequest()->getUser();
 			$dao->setEditorAction($report['report_id'], 'discussion', $user ? (int) $user->getId() : null);
 			$this->logEvent($submission, 'plugins.generic.educativeGate.log.discussion', array(
@@ -778,6 +853,7 @@ class EducativeGatePlugin extends GenericPlugin {
 					'stateUrl' => $request->getDispatcher()->url($request, ROUTE_PAGE, null, 'educativegate', 'state'),
 				)), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES),
 				'educativeGateStageEmailed' => $report && !empty($report['date_emailed']) ? substr((string) $report['date_emailed'], 0, 16) : '',
+				'educativeGateStageDeadline' => $this->revisionDeadline($submission),
 				'educativeGateStageLast' => $report ? __('plugins.generic.educativeGate.stage.last', array(
 					'date' => $report['date_created'],
 					'status' => __('plugins.generic.educativeGate.status.' . $report['status']),
@@ -849,6 +925,7 @@ class EducativeGatePlugin extends GenericPlugin {
 				'educativeGateAuthorStatusLabel' => __('plugins.generic.educativeGate.status.' . $report['status']),
 				'educativeGateAuthorColor' => $final['color'],
 				'educativeGateAuthorBadge' => $final['badge'],
+				'educativeGateAuthorDeadline' => $this->revisionDeadline($submission),
 				'educativeGateAuthorDate' => substr((string) $report['date_emailed'], 0, 16),
 			));
 			$panel = $templateMgr->fetch($this->getTemplateResource('authorPanel.tpl'));
@@ -870,7 +947,7 @@ class EducativeGatePlugin extends GenericPlugin {
 	 */
 	public function runStep($submission, $step) {
 		$contextId = (int) $submission->getData('contextId');
-		$settings = $this->getSettings($contextId);
+		$settings = $this->checkSettings($contextId);
 		if ($step === 'save') {
 			$report = $this->runCheck($submission, 'stage');
 			return array(
@@ -911,7 +988,7 @@ class EducativeGatePlugin extends GenericPlugin {
 				$check = self::setIgnored(array('checks' => array($check)), $step, (array) $latest['details']['ignored'][$step])['checks'][0];
 			}
 			$rows = $this->presentChecks(array($check));
-			return array('status' => $rows[0]['status'], 'statusLabel' => $rows[0]['statusLabel'], 'summary' => $rows[0]['summary']);
+			return array('status' => $rows[0]['status'], 'statusLabel' => $rows[0]['statusLabel'], 'summary' => self::summaryWithIssues($rows[0]));
 		}
 		if ($step === 'extra') {
 			$checks = array();
@@ -923,6 +1000,11 @@ class EducativeGatePlugin extends GenericPlugin {
 			return $this->summarizeExtra($checks);
 		}
 		throw new InvalidArgumentException('Unknown step');
+	}
+
+	/** Summary of a main check with its findings, so the panel says why, not only how many. */
+	public static function summaryWithIssues(array $row) {
+		return trim($row['summary'] . ($row['issues'] ? ' — ' . implode(' ', $row['issues']) : ''));
 	}
 
 	/**
@@ -1001,7 +1083,7 @@ class EducativeGatePlugin extends GenericPlugin {
 				$out[$key] = array(
 					'status' => $rows[0]['status'],
 					'statusLabel' => $rows[0]['statusLabel'],
-					'summary' => $rows[0]['summary'],
+					'summary' => self::summaryWithIssues($rows[0]),
 					'ignorable' => $rows[0]['ignorable'],
 					'ignoredNote' => $rows[0]['ignoredNote'],
 				);

@@ -68,7 +68,7 @@ msgid "plugins.generic.educativeGate.check.language.metadataOnly"
 msgstr "Only the metadata could be read (English {$percent}%). The manuscript file was not read: check its language manually."
 
 msgid "plugins.generic.educativeGate.check.authors.summary"
-msgstr "Foreign co-authors with consistent data: {$count} ({$countries}); declared foreign: {$foreign}; required: {$min}"
+msgstr "{$foreign} author(s) declared foreign, but none counts yet. Required: {$min}."
 
 msgid "plugins.generic.educativeGate.check.authors.none"
 msgstr "All contributors are from the journal's country."
@@ -422,7 +422,7 @@ msgid "plugins.generic.educativeGate.settings.emails"
 msgstr "E-mail templates"
 
 msgid "plugins.generic.educativeGate.settings.emails.description"
-msgstr "Variables: {$authorName}, {$editorName}, {$submissionTitle}, {$submissionId}, {$journalName}, {$journalUrl}, {$reasons}, {$editorialContactSignature} (the signature of the editor assigned to the submission)."
+msgstr "Variables: {$authorName}, {$editorName}, {$submissionTitle}, {$submissionId}, {$journalName}, {$journalUrl}, {$reasons}, {$revisionDeadline}, {$editorialContactSignature} (the signature of the editor assigned to the submission)."
 
 msgid "plugins.generic.educativeGate.settings.emailSubject"
 msgstr "Subject"
@@ -617,9 +617,6 @@ msgstr "{$name}: do not abbreviate the family name."
 msgid "plugins.generic.educativeGate.issue.affiliationMissing"
 msgstr "{$name}: the affiliation is missing."
 
-msgid "plugins.generic.educativeGate.issue.affiliationNoCountry"
-msgstr "{$name}: the affiliation does not state the country."
-
 msgid "plugins.generic.educativeGate.issue.abstractWords"
 msgstr "Abstract length is {$name} words."
 
@@ -660,7 +657,7 @@ msgid "plugins.generic.educativeGate.section.acknowledgment"
 msgstr "Acknowledgment"
 
 msgid "plugins.generic.educativeGate.email.reason.authorFormat"
-msgstr "Author details: write each author's full name without academic titles, and give the institution, city and country in every affiliation, as required by the Author Guidelines."
+msgstr "Author details: write each author's full name without academic titles and fill in the affiliation (institution), province (authors in Indonesia) and country of every author under Contributors."
 
 msgid "plugins.generic.educativeGate.email.reason.abstractLength"
 msgstr "Abstract: the abstract must be {$min}–{$max} words and contain no citations (it has {$words} words)."
@@ -1165,3 +1162,186 @@ msgstr "An Indonesian abstract (\"Abstrak\") is still in the manuscript; delete 
 
 msgid "plugins.generic.educativeGate.stage.nextFile"
 msgstr "File that will be checked:"
+
+msgid "plugins.generic.educativeGate.issue.provinceMissing"
+msgstr "{$name}: no province chosen under Contributors."
+
+msgid "plugins.generic.educativeGate.issue.countryMissing"
+msgstr "{$name}: no country chosen under Contributors."
+
+msgid "plugins.generic.educativeGate.settings.checkProvince"
+msgstr "Contributors from Indonesia must have a province (checked when the journal's theme has the Province field)"
+
+msgid "plugins.generic.educativeGate.issue.affiliationNoCountry"
+msgstr "{$name}: the affiliation does not state the country."
+
+msgid "plugins.generic.educativeGate.accreditation.link"
+msgstr "Accreditation recap: provinces and countries of authors, editors and reviewers"
+
+msgid "plugins.generic.educativeGate.accreditation.title"
+msgstr "Accreditation recap"
+
+msgid "plugins.generic.educativeGate.accreditation.intro"
+msgstr "Counts for the journal accreditation application (ARJUNA). Only provinces entered in the contributor form or confirmed below are counted."
+
+msgid "plugins.generic.educativeGate.accreditation.back"
+msgstr "Back to the EducativeGate recap"
+
+msgid "plugins.generic.educativeGate.accreditation.saved"
+msgstr "{$count} institution(s) saved."
+
+msgid "plugins.generic.educativeGate.accreditation.from"
+msgstr "Published from"
+
+msgid "plugins.generic.educativeGate.accreditation.to"
+msgstr "to"
+
+msgid "plugins.generic.educativeGate.accreditation.reviewers"
+msgstr "Reviewers"
+
+msgid "plugins.generic.educativeGate.accreditation.reviewers.active"
+msgstr "Completed a review in this period"
+
+msgid "plugins.generic.educativeGate.accreditation.reviewers.all"
+msgstr "All registered reviewers"
+
+msgid "plugins.generic.educativeGate.accreditation.editorRoles"
+msgstr "Roles counted as editors"
+
+msgid "plugins.generic.educativeGate.accreditation.group.authors"
+msgstr "Authors"
+
+msgid "plugins.generic.educativeGate.accreditation.group.editors"
+msgstr "Editors"
+
+msgid "plugins.generic.educativeGate.accreditation.group.reviewers"
+msgstr "Reviewers"
+
+msgid "plugins.generic.educativeGate.accreditation.provinces"
+msgstr "provinces"
+
+msgid "plugins.generic.educativeGate.accreditation.countries"
+msgstr "countries"
+
+msgid "plugins.generic.educativeGate.accreditation.provinces.one"
+msgstr "Province"
+
+msgid "plugins.generic.educativeGate.accreditation.countries.one"
+msgstr "Country"
+
+msgid "plugins.generic.educativeGate.accreditation.people"
+msgstr "{$count} people"
+
+msgid "plugins.generic.educativeGate.accreditation.articles"
+msgstr "{$count} articles"
+
+msgid "plugins.generic.educativeGate.accreditation.open"
+msgstr "{$count} without a province yet"
+
+msgid "plugins.generic.educativeGate.accreditation.pending"
+msgstr "Institutions to confirm"
+
+msgid "plugins.generic.educativeGate.accreditation.confirmed"
+msgstr "Confirmed institutions"
+
+msgid "plugins.generic.educativeGate.accreditation.pending.hint"
+msgstr "Suggestions come from the name of the institution: check them, correct them where needed, then save. Rows left empty stay in this list."
+
+msgid "plugins.generic.educativeGate.accreditation.confirmed.hint"
+msgstr "Change a province here, or empty it to move the institution back to the list above."
+
+msgid "plugins.generic.educativeGate.accreditation.pending.none"
+msgstr "Every institution has a province."
+
+msgid "plugins.generic.educativeGate.accreditation.more"
+msgstr "The first {$count} are shown; save to see the next ones."
+
+msgid "plugins.generic.educativeGate.accreditation.save.pending"
+msgstr "Confirm and save"
+
+msgid "plugins.generic.educativeGate.accreditation.save.confirmed"
+msgstr "Save changes"
+
+msgid "plugins.generic.educativeGate.accreditation.institution"
+msgstr "Institution"
+
+msgid "plugins.generic.educativeGate.accreditation.who"
+msgstr "People"
+
+msgid "plugins.generic.educativeGate.accreditation.province"
+msgstr "Province"
+
+msgid "plugins.generic.educativeGate.accreditation.noAffiliation"
+msgstr "No affiliation filled in"
+
+msgid "plugins.generic.educativeGate.accreditation.abroad"
+msgstr "Outside Indonesia"
+
+msgid "plugins.generic.educativeGate.accreditation.skip"
+msgstr "Do not count"
+
+msgid "plugins.generic.educativeGate.accreditation.suggestion"
+msgstr "Suggestion"
+
+msgid "plugins.generic.educativeGate.accreditation.table.provinces"
+msgstr "People per province"
+
+msgid "plugins.generic.educativeGate.accreditation.table.countries"
+msgstr "People per country"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.people"
+msgstr "People"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.open"
+msgstr "Without a province"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.group"
+msgstr "Group"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.name"
+msgstr "Name"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.source"
+msgstr "Source of the province"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.source.form"
+msgstr "Contributor form"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.source.confirmed"
+msgstr "Confirmed by an editor"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.source.suggestion"
+msgstr "Not confirmed (suggestion: {$province})"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.source.none"
+msgstr "—"
+
+msgid "plugins.generic.educativeGate.check.authors.found"
+msgstr "Foreign co-author: {$names}. Required: {$min}."
+
+msgid "plugins.generic.educativeGate.issue.foreignAffiliationHome"
+msgstr "{$name}: the affiliation \"{$affiliation}\" looks like an Indonesian institution; check it or add the country."
+
+msgid "plugins.generic.educativeGate.issue.foreignEmailHome"
+msgstr "{$name}: the e-mail address has an Indonesian domain; use the address of the foreign institution."
+
+msgid "plugins.generic.educativeGate.settings.revisionDays"
+msgstr "Days to send the revised manuscript (0 = no limit). The last day is written in the e-mail or discussion to the author."
+
+msgid "plugins.generic.educativeGate.email.deadline"
+msgstr "The revised manuscript is due by {$date}. If you need more time, please tell the editor before that day."
+
+msgid "plugins.generic.educativeGate.deadline.title"
+msgstr "Revision due"
+
+msgid "plugins.generic.educativeGate.deadline.left"
+msgstr "Revision due {$date} · {$days} day(s) left"
+
+msgid "plugins.generic.educativeGate.deadline.today"
+msgstr "Revision due today ({$date})"
+
+msgid "plugins.generic.educativeGate.deadline.late"
+msgstr "Revision was due {$date} · {$days} day(s) late"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.late"
+msgstr "Revision late ({$count})"

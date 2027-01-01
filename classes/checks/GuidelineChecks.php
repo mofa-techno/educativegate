@@ -15,6 +15,8 @@
 
 namespace EducativeGate\checks;
 
+use EducativeGate\Provinces;
+
 class GuidelineChecks
 {
     /** Academic titles and degrees that must not be part of an author name */
@@ -41,9 +43,9 @@ class GuidelineChecks
 
     /**
      * Author names without titles, at least two words, family name not
-     * abbreviated; affiliation shows the country.
+     * abbreviated; affiliation, province (Indonesia) and country filled in.
      */
-    public function authorFormat(Manuscript $m, bool $affects, bool $requireOrcid = false, string $homeCountry = 'ID'): CheckResult
+    public function authorFormat(Manuscript $m, bool $affects, string $orcidMode = 'none', string $homeCountry = 'ID', bool $requireProvince = false): CheckResult
     {
         $issues = [];
         foreach ($m->authors as $a) {
@@ -59,10 +61,9 @@ class GuidelineChecks
             if ($family !== '' && (mb_strlen(rtrim($family, '.')) <= 2 || substr($family, -1) === '.')) {
                 $issues[] = ['key' => 'nameAbbreviated', 'name' => $label];
             }
-            // ORCID required for all authors: the journal's own authors are checked here,
-            // foreign co-authors in the foreign co-author check.
-            if ($requireOrcid && strtoupper((string) ($a['country'] ?? '')) === strtoupper($homeCountry)
-                || $requireOrcid && trim((string) ($a['country'] ?? '')) === '') {
+            // ORCID required for nobody, for foreign authors or for all authors.
+            $country = strtoupper(trim((string) ($a['country'] ?? '')));
+            if ($orcidMode === 'all' || ($orcidMode === 'foreign' && $country !== '' && $country !== strtoupper($homeCountry))) {
                 $orcid = trim((string) ($a['orcid'] ?? ''));
                 if ($orcid === '') {
                     $issues[] = ['key' => 'orcidMissing', 'name' => $label];
@@ -70,11 +71,17 @@ class GuidelineChecks
                     $issues[] = ['key' => 'orcidInvalid', 'name' => $label];
                 }
             }
+            if ($requireProvince && Provinces::missing((string) ($a['country'] ?? ''), (string) ($a['province'] ?? ''))) {
+                $issues[] = ['key' => 'provinceMissing', 'name' => $label];
+            }
             $affiliation = mb_strtolower((string) ($a['affiliation'] ?? ''));
             if ($affiliation === '') {
                 $issues[] = ['key' => 'affiliationMissing', 'name' => $label];
-            } elseif ($m->countryNames && AuthorCountryCheck::countryOfAffiliation($affiliation, $m->countryNames) === null) {
-                $issues[] = ['key' => 'affiliationNoCountry', 'name' => $label];
+            }
+            // The country: chosen under Contributors, or at least written in the affiliation.
+            if (trim((string) ($a['country'] ?? '')) === ''
+                && !($affiliation !== '' && $m->countryNames && AuthorCountryCheck::countryOfAffiliation($affiliation, $m->countryNames) !== null)) {
+                $issues[] = ['key' => 'countryMissing', 'name' => $label];
             }
         }
         return $this->result('authorFormat', $issues, $affects, count($m->authors));

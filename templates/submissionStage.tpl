@@ -47,6 +47,7 @@
 			</div>
 		{/if}
 		{if $educativeGateStageReport}<p class="educativegate-muted educativegate-last educativegate-stage__last">{$educativeGateStageLast|escape}</p>{/if}
+		<p class="educativegate-stage__deadline{if $educativeGateStageDeadline.late} educativegate-tone--fail{/if}"{if !$educativeGateStageDeadline} style="display:none"{/if}>{if $educativeGateStageDeadline}{$educativeGateStageDeadline.text|escape}{/if}</p>
 		<p class="educativegate-note educativegate-stage__assign"{if $educativeGateStageEditorAssigned} style="display:none"{/if}>{translate key="plugins.generic.educativeGate.stage.assignFirst"}</p>
 		<p class="educativegate-note educativegate-stage__notyours"{if !$educativeGateStageEditorAssigned || $educativeGateStageCanRun} style="display:none"{/if}>{translate key="plugins.generic.educativeGate.stage.notYourSubmission"}</p>
 		{if $educativeGateStageFinal}{assign var="egPct" value=100}{else}{assign var="egPct" value=0}{/if}
@@ -273,6 +274,7 @@
 			email.find('.educativegate-stage__email-form').hide();
 			email.find('.educativegate-stage__email-state').text(text.emailSent + ' ' + r.content.sentAt);
 			msg.text(text.emailSent + ' ' + r.content.sentAt);
+			root.find('.educativegate-stage__deadline').removeClass('educativegate-tone--fail').text(r.content.deadline || '').toggle(!!r.content.deadline);
 		{rdelim}).fail(function () {ldelim} btn.prop('disabled', false); msg.text(text.emailFailed); {rdelim});
 	{rdelim});
 

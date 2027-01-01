@@ -49,6 +49,7 @@ class EducativeGateDataCollector {
 				'familyName' => (string) $author->getLocalizedFamilyName(),
 				'country' => (string) $author->getCountry(),
 				'affiliation' => (string) $author->getLocalizedAffiliation(),
+				'province' => (string) $author->getData('province'),
 				'email' => (string) $author->getEmail(),
 				'orcid' => (string) $author->getOrcid(),
 			);
