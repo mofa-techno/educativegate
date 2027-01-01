@@ -283,5 +283,114 @@ $expect('doiVerify: unknown DOI and DOI of another work are reported', $dv['stat
 $offline = function (array $dois) { return array_fill_keys($dois, ['status' => 'error']); };
 $expect('doiVerify: skipped when Crossref cannot be reached', (new \EducativeGate\checks\GuidelineChecks())->doiVerify($m, true, $offline)->status === 'skipped');
 
+// The 2027 article template: filled in, still blank, and single statements.
+$d = new \EducativeGate\checks\DeclarationChecks();
+$fixture = function (string $file) use ($countries) {
+    $p = DocxParser::parseFile(__DIR__ . '/fixtures/' . $file);
+    $m = new Manuscript();
+    $m->paragraphs = $p['paragraphs'];
+    $m->footnotes = $p['footnotes'];
+    $m->countryNames = $countries;
+    $m->submittedYear = 2027;
+    return $m;
+};
+$m = $fixture('Q_article_template_filled.docx');
+$check('Q_article_template_filled.docx', $m, ['Rina Kusuma' => 'ID', 'Lim Wei Ling' => 'SG', 'Budi Santoso' => 'ID']);
+$r = $d->run($m, true);
+$expect('declarations: filled template passes, 7 of 7', $r->status === 'pass' && $r->score === 7);
+$expect('structure: filled template passes', $g->structure($m, true)->status === 'pass');
+$kw = $g->keywordsFormat($m, true);
+$expect('keywords: read from the new template', $kw->status === 'pass' && $kw->details['count'] === 4);
+$m = $fixture('R_article_template_blank.docx');
+$r = $d->run($m, true);
+$expect('declarations: blank template, all 7 unfinished', $r->status === 'revise' && array_unique($keys($r)) === ['declarationUnfinished'] && $r->score === 0);
+$expect('structure: template text left in is reported', in_array('templateText', $keys($g->structure($m, true)), true));
+$expect('references: the "References" row of the checklist page is not the reference list', count($m->getReferenceEntries()) === 6);
+
+$text = function (array $lines) {
+    $m = new Manuscript();
+    foreach ($lines as $l) {
+        $m->paragraphs[] = ['text' => $l, 'manualText' => $l, 'style' => ''];
+    }
+    return $m;
+};
+$good = [
+    'contributions' => "Authors' contributions: A.A. designed the study [3].",
+    'funding' => 'Funding Statement: None.',
+    'conflict' => 'Declaration of Competing Interest. The authors declare none.',
+    'ethics' => 'Ethics approval: Not applicable.',
+    'consent' => 'Informed Consent Statement: Not applicable.',
+    'data' => 'Data Availability Statement: On request from the author.',
+    'ai' => 'Declaration of generative AI and AI-assisted technologies in the writing process: Not used.',
+];
+$with = function (array $change) use ($good, $text, $d) {
+    return $d->run($text(array_merge(['Conclusions', 'Dance helps.'], array_values(array_filter(array_merge($good, $change), 'strlen')), ['References', 'Lee, A. (2024). Dance and mathematics in class. System, 90.'])), true);
+};
+$expect('declarations: other common headings, on one line', $with([])->status === 'pass');
+$issue = function ($r) { return array_map(function ($i) { return $i['key'] . ':' . $i['name']; }, $r->details['issues']); };
+$expect('declarations: a missing AI statement is named', $issue($with(['ai' => ''])) === ['declarationMissing:ai']);
+$expect('declarations: an empty statement is named', $issue($with(['funding' => 'Funding'])) === ['declarationEmpty:funding']);
+$expect('declarations: a placeholder left in is named', $issue($with(['funding' => 'Funding: This research was funded by [name of funder].'])) === ['declarationUnfinished:funding']);
+$expect('declarations: approval without a number', $issue($with(['ethics' => 'Ethical approval: This study was approved by the ethics committee.'])) === ['ethicsNumber:ethics']);
+$expect('declarations: low risk without approval is complete', $with(['ethics' => 'Ethical approval: This study involved low or negligible risk and did not need approval by a committee.'])->status === 'pass');
+$expect('declarations: ethics and consent in one statement', $with(['ethics' => 'Ethics approval and consent to participate: Approved, number 12/2026; consent was obtained.', 'consent' => ''])->status === 'pass');
+$expect('declarations: an ordinary sentence is not a heading', $issue($with(['funding' => 'Funding for schools has grown.'])) === ['declarationMissing:funding']);
+$expect('declarations: information only when set so', $d->run($text(['Introduction', 'Text.']), false)->status === 'info');
+$expect('declarations: no file text is skipped', $d->run(new Manuscript(), true)->status === 'skipped');
+$expect('references: declarations after the list are not counted', count($text(['References', 'Lee, A. (2024). Dance and mathematics. System, 90.', 'Declarations', 'Funding', 'This research received no external funding.'])->getReferenceEntries()) === 1);
+
+$m = new Manuscript();
+$m->title = implode(' ', array_fill(0, 18, 'word'));
+$expect('title: 18 words pass, 19 do not', $g->titleLength($m, 18, true)->status === 'pass'
+    && ($m->title .= ' more') && $g->titleLength($m, 18, true)->status === 'revise');
+$c = $g->content($text(['Introduction', 'The gap is clear. This study aims to help.', 'Methods', 'Design', 'A test.', 'Participants', 'Forty students were respondents; analysis used SPSS.',
+    'Results', 'Good.', 'Conclusions', str_repeat('word ', 201), 'References']));
+$expect('content: Methods subheadings are read, long Conclusions are noted', $keys($c) === ['conclusionLong'] && $c->status === 'info');
+$expect('settings: defaults follow the Author Guidelines', $settings['abstractMin'] === 150 && $settings['abstractMax'] === 250
+    && $settings['wordCountMin'] === 3000 && $settings['titleMaxWords'] === 18 && $settings['checkDeclarations'] === true);
+$enabled = \EducativeGate\EducativeGateEngine::enabledChecks($settings);
+$expect('engine: declarations and title length run', !array_diff(['declarations', 'titleLength'], $enabled));
+
+// Found on a live submission: a Malaysian teacher institute, an Indonesian abstract, Crossref answering in part.
+$m = new Manuscript();
+$m->countryNames = $countries;
+$run = function (string $aff) use ($m) {
+    $m->authors = [['name' => 'Afza Afrina', 'country' => 'MY', 'affiliation' => $aff, 'email' => 'a@gmail.com', 'orcid' => '']];
+    return (new AuthorCountryCheck())->run($m, ['homeCountry' => 'ID', 'minForeign' => 1, 'checkEmail' => false])->status;
+};
+$expect('authors: Institut Pendidikan Guru is Malaysian', $run('Institut Pendidikan Guru Kampus Darulaman') === 'pass');
+$expect('authors: an Indonesian institute is still flagged', $run('Institut Agama Islam Negeri Kediri') === 'revise');
+$m = $text(['Abstrak', '', 'Penelitian ini bertujuan untuk mendeskripsikan media.', 'Abstract', 'This study.', 'Introduction', 'Methods', 'Results', 'Discussion', 'Conclusion', 'References']);
+$r = $g->structure($m, true);
+$expect('structure: an Indonesian abstract is reported', $keys($r) === ['indonesianAbstract'] && $r->summaryParams['count'] === 1);
+$la = (new LanguageCheck())->run($m, ['passThreshold' => 90, 'reviseThreshold' => 70])->details['indonesianAbstract'];
+$expect('language: excerpt skips the empty line after "Abstrak"', strpos($la['excerpt'], 'Penelitian ini') === 0);
+$m = $text(['References', 'Lee, A. (2024). Dance. https://doi.org/10.1000/a1', 'Kim, B. (2024). Music. https://doi.org/10.1000/a2']);
+$r = $g->doiVerify($m, true, function () { return ['10.1000/a1' => ['status' => 'found', 'title' => 'Dance'], '10.1000/a2' => ['status' => 'error']]; });
+$expect('doiVerify: DOIs without an answer are counted in the summary', substr($r->summaryKey, -7) === 'partial' && $r->summaryParams['errors'] === 1);
+
+// Every check and finding has its text in both languages.
+$used = [];
+foreach (glob("$root/classes/checks/*.php") as $file) {
+    preg_match_all("/'key' => '(\w+)', 'name'/", file_get_contents($file), $mm);
+    foreach ($mm[1] as $k) {
+        $used[] = "issue.$k";
+    }
+}
+foreach ($enabled as $k) {
+    $used[] = "checkName.$k";
+}
+foreach (array_keys(\EducativeGate\checks\DeclarationChecks::HEADINGS) as $k) {
+    $used[] = "declaration.$k";
+}
+foreach (['declarations', 'titleLength', 'template'] as $k) {
+    $used[] = "email.reason.$k";
+}
+foreach (['en_US', 'id_ID'] as $l) {
+    $po = file_get_contents("$root/locale/$l/locale.po");
+    $lost = array_filter(array_unique($used), function ($k) use ($po) { return strpos($po, 'msgid "plugins.generic.educativeGate.' . $k . '"') === false; });
+    $expect("locale $l: every text exists" . ($lost ? ' — missing ' . implode(', ', $lost) : ''), !$lost);
+}
+
 echo $failed ? "\n$failed test(s) failed\n" : "\nAll tests passed\n";
 exit($failed ? 1 : 0);

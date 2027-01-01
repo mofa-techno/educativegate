@@ -56,11 +56,16 @@
 			{fbvElement type="checkbox" id="guidelineAffectsLabel" value="1" checked=$guidelineAffectsLabel label="plugins.generic.educativeGate.settings.guidelineAffectsLabel"}
 			{fbvElement type="checkbox" id="checkAuthorFormat" value="1" checked=$checkAuthorFormat label="plugins.generic.educativeGate.checkName.authorFormat"}
 			{fbvElement type="checkbox" id="checkAuthorMatch" value="1" checked=$checkAuthorMatch label="plugins.generic.educativeGate.checkName.authorMatch"}
+			{fbvElement type="checkbox" id="checkDeclarations" value="1" checked=$checkDeclarations label="plugins.generic.educativeGate.checkName.declarations"}
+			{fbvElement type="checkbox" id="checkTitle" value="1" checked=$checkTitle label="plugins.generic.educativeGate.checkName.titleLength"}
 			{fbvElement type="checkbox" id="checkKeywords" value="1" checked=$checkKeywords label="plugins.generic.educativeGate.checkName.keywords"}
 			{fbvElement type="checkbox" id="checkReferenceList" value="1" checked=$checkReferenceList label="plugins.generic.educativeGate.checkName.referenceList"}
 			{fbvElement type="checkbox" id="checkCitationMatch" value="1" checked=$checkCitationMatch label="plugins.generic.educativeGate.checkName.citationMatch"}
 			{fbvElement type="checkbox" id="checkReferenceRecency" value="1" checked=$checkReferenceRecency label="plugins.generic.educativeGate.checkName.referenceRecency"}
 			{fbvElement type="checkbox" id="checkDoiVerify" value="1" checked=$checkDoiVerify label="plugins.generic.educativeGate.settings.checkDoiVerify"}
+		{/fbvFormSection}
+		{fbvFormSection}
+			{fbvElement type="text" id="titleMaxWords" value=$titleMaxWords label="plugins.generic.educativeGate.settings.titleMaxWords" size=$fbvStyles.size.SMALL}
 		{/fbvFormSection}
 		{fbvFormSection title="plugins.generic.educativeGate.settings.keywordsCount"}
 			{fbvElement type="text" id="keywordsMin" value=$keywordsMin label="plugins.generic.educativeGate.settings.minCount" size=$fbvStyles.size.SMALL inline=true}

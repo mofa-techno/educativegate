@@ -193,13 +193,6 @@ class EducativeGatePlugin extends GenericPlugin {
 		$settings = EducativeGateSettings::load(function ($name) use ($plugin, $contextId) {
 			return $plugin->getSetting((int) $contextId, $name);
 		});
-		// Settings saved before 1.7.0 kept the old abstract range (150-250);
-		// the Author Guidelines ask for 100-150 words.
-		if ($this->getSetting((int) $contextId, 'guidelineAffectsLabel') === null
-			&& $settings['abstractMin'] === 150 && $settings['abstractMax'] === 250) {
-			$settings['abstractMin'] = 100;
-			$settings['abstractMax'] = 150;
-		}
 		return $settings;
 	}
 
@@ -224,6 +217,8 @@ class EducativeGatePlugin extends GenericPlugin {
 			$params['name'] = isset($params['name']) ? $params['name'] : '';
 			if ($issue['key'] === 'sectionMissing') {
 				$params['name'] = __('plugins.generic.educativeGate.section.' . $params['name'], array(), $locale);
+			} elseif (in_array($issue['key'], array('declarationMissing', 'declarationEmpty', 'declarationUnfinished', 'ethicsNumber'), true)) {
+				$params['name'] = __('plugins.generic.educativeGate.declaration.' . $params['name'], array(), $locale);
 			}
 			$out[] = __('plugins.generic.educativeGate.issue.' . $issue['key'], $params, $locale);
 		}

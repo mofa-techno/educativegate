@@ -9,6 +9,8 @@
  */
 
 import('lib.pkp.classes.form.Form');
+// Used when the form is opened and when it is saved (two separate requests).
+require_once(dirname(__FILE__) . '/classes/EducativeGateMailer.inc.php');
 
 use EducativeGate\EducativeGateSettings;
 
@@ -42,7 +44,7 @@ class EducativeGateSettingsForm extends Form {
 			return (int) $v <= (int) $form->getData('langPassThreshold');
 		}));
 		$this->addCheck(new FormValidatorRegExp($this, 'homeCountry', 'required', 'plugins.generic.educativeGate.settings.countryInvalid', '/^[A-Za-z]{2}$/'));
-		foreach (array('minForeignAuthors', 'wordCountMin', 'wordCountMax', 'abstractMin', 'abstractMax', 'refMinCount', 'keywordsMin', 'keywordsMax') as $field) {
+		foreach (array('minForeignAuthors', 'wordCountMin', 'wordCountMax', 'abstractMin', 'abstractMax', 'refMinCount', 'titleMaxWords', 'keywordsMin', 'keywordsMax') as $field) {
 			$this->addCheck(new FormValidatorCustom($this, $field, 'required', 'plugins.generic.educativeGate.settings.numberInvalid', $isNumber));
 		}
 		$this->addCheck(new FormValidatorPost($this));
@@ -54,7 +56,6 @@ class EducativeGateSettingsForm extends Form {
 		$this->_data['orcidRequired'] = EducativeGateSettings::orcidMode($this->_data);
 		// Empty e-mail fields = the default text, in the author's language
 		// (see "Language of the messages"). Old saved copies of the default text count as empty.
-		require_once(dirname(__FILE__) . '/classes/EducativeGateMailer.inc.php');
 		foreach (array('Revise', 'Fail') as $kind) {
 			foreach (array('Subject', 'Body') as $part) {
 				$name = 'email' . $kind . $part;
@@ -135,15 +136,18 @@ class EducativeGateSettingsForm extends Form {
 		$changed = false;
 		foreach ($locales as $locale) {
 			$items = isset($checklist[$locale]) ? (array) $checklist[$locale] : array();
+			AppLocale::requireComponents(LOCALE_COMPONENT_APP_COMMON, $locale);
+			$this->plugin->addLocaleData($locale);
+			$itemsText = self::plainText(__('plugins.generic.educativeGate.checklist.items', array(), $locale));
 			$maxOrder = 0;
 			foreach ($items as $item) {
-				if (isset($item['content']) && strpos((string) $item['content'], self::CHECKLIST_MARKER) !== false) {
+				// OJS may strip the marker when the checklist is saved: also compare the text.
+				if (isset($item['content']) && (strpos((string) $item['content'], self::CHECKLIST_MARKER) !== false
+					|| self::plainText($item['content']) === $itemsText)) {
 					continue 2;
 				}
 				$maxOrder = max($maxOrder, isset($item['order']) ? (int) $item['order'] : 0);
 			}
-			AppLocale::requireComponents(LOCALE_COMPONENT_APP_COMMON, $locale);
-			$this->plugin->addLocaleData($locale);
 			$items[] = array(
 				'order' => $maxOrder + 1,
 				'content' => '<ul ' . self::CHECKLIST_MARKER . '>' . __('plugins.generic.educativeGate.checklist.items', array(), $locale) . '</ul>',
@@ -154,6 +158,10 @@ class EducativeGateSettingsForm extends Form {
 		if ($changed) {
 			Services::get('context')->edit($context, array('submissionChecklist' => $checklist), $request);
 		}
+	}
+
+	private static function plainText($html) {
+		return trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $html), ENT_QUOTES, 'UTF-8')));
 	}
 
 	protected function countryOptions() {

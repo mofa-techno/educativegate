@@ -25,4 +25,4 @@ jobs:
         run: find . -name '*.php' -not -path './tests/fixtures/*' -print0 | xargs -0 -n1 php -l
 
       - name: Tests
-        run: php tests/run.php
+        run: php tests/run.php && php tests/settings_save.php

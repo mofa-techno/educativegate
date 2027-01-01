@@ -660,7 +660,7 @@ msgid "plugins.generic.educativeGate.section.acknowledgment"
 msgstr "Acknowledgment"
 
 msgid "plugins.generic.educativeGate.email.reason.authorFormat"
-msgstr "Author details: write each author's full name without academic titles and state the country in every affiliation, as required by the Author Guidelines."
+msgstr "Author details: write each author's full name without academic titles, and give the institution, city and country in every affiliation, as required by the Author Guidelines."
 
 msgid "plugins.generic.educativeGate.email.reason.abstractLength"
 msgstr "Abstract: the abstract must be {$min}–{$max} words and contain no citations (it has {$words} words)."
@@ -672,13 +672,13 @@ msgid "plugins.generic.educativeGate.email.reason.referenceList"
 msgstr "References: cite at least {$min} references (you have {$count}), give DOIs where available and use APA 7th style (Mendeley is recommended)."
 
 msgid "plugins.generic.educativeGate.email.reason.template"
-msgstr "Structure: use the journal's sections — Introduction, Materials and Methods, Results and Discussion, Conclusions, References — as in the article template."
+msgstr "Structure: use the journal's sections (Introduction, Materials and Methods, Results and Discussion, Conclusions, Declarations, References) as in the article template, and delete the template's instructions and its checklist page."
 
 msgid "plugins.generic.educativeGate.settings.guidelines"
 msgstr "Author Guidelines"
 
 msgid "plugins.generic.educativeGate.settings.guidelines.description"
-msgstr "Checks from the journal's Author Guidelines: author names and affiliations, abstract (100–150 words, no citations), keywords separated by semicolons, required sections, at least 25 references with DOI in APA 7th style, and the content of the Introduction and Methods (information only)."
+msgstr "Checks from the journal's Author Guidelines: title, author names and affiliations, abstract (word range below, no citations), keywords separated by semicolons, required sections, the seven mandatory declarations, the reference list with DOIs in APA 7th style, and the content of the Introduction and Methods (information only)."
 
 msgid "plugins.generic.educativeGate.settings.guidelineAffectsLabel"
 msgstr "Points that do not follow the Author Guidelines mark the submission Needs Revision (otherwise information only)"
@@ -1090,3 +1090,75 @@ msgstr "Run EducativeGate again on the {$count} listed submissions you are assig
 
 msgid "plugins.generic.educativeGate.list.badgeTitle"
 msgstr "Latest EducativeGate result (open the submission for details)"
+
+msgid "plugins.generic.educativeGate.checkName.declarations"
+msgstr "Declarations (7 mandatory statements)"
+
+msgid "plugins.generic.educativeGate.checkName.titleLength"
+msgstr "Title length"
+
+msgid "plugins.generic.educativeGate.check.declarations.summary"
+msgstr "{$complete} of {$total} mandatory declarations are complete."
+
+msgid "plugins.generic.educativeGate.check.titleLength.summary"
+msgstr "{$words} words (maximum {$max})"
+
+msgid "plugins.generic.educativeGate.check.template.leftover"
+msgstr "All sections found, but text of the article template was not deleted:"
+
+msgid "plugins.generic.educativeGate.issue.titleWords"
+msgstr "The title is too long: {$name} words (maximum)."
+
+msgid "plugins.generic.educativeGate.issue.templateText"
+msgstr "Template text not deleted: \"{$name}\""
+
+msgid "plugins.generic.educativeGate.issue.declarationMissing"
+msgstr "Declaration missing: {$name}."
+
+msgid "plugins.generic.educativeGate.issue.declarationEmpty"
+msgstr "Declaration without a statement: {$name}."
+
+msgid "plugins.generic.educativeGate.issue.declarationUnfinished"
+msgstr "{$name}: the template text has not been completed (brackets or several options are still there)."
+
+msgid "plugins.generic.educativeGate.issue.ethicsNumber"
+msgstr "{$name}: the approval is mentioned without its number and date."
+
+msgid "plugins.generic.educativeGate.declaration.contributions"
+msgstr "Author Contributions"
+
+msgid "plugins.generic.educativeGate.declaration.funding"
+msgstr "Funding"
+
+msgid "plugins.generic.educativeGate.declaration.conflict"
+msgstr "Conflict of Interest"
+
+msgid "plugins.generic.educativeGate.declaration.ethics"
+msgstr "Ethical Approval"
+
+msgid "plugins.generic.educativeGate.declaration.consent"
+msgstr "Informed Consent"
+
+msgid "plugins.generic.educativeGate.declaration.data"
+msgstr "Data Availability"
+
+msgid "plugins.generic.educativeGate.declaration.ai"
+msgstr "Declaration of Generative AI Use"
+
+msgid "plugins.generic.educativeGate.email.reason.declarations"
+msgstr "Declarations: after the Acknowledgments and before the References, complete all seven statements of the article template (Author Contributions, Funding, Conflict of Interest, Ethical Approval, Informed Consent, Data Availability, Declaration of Generative AI Use). A statement is still required when it does not apply, for example \"Not applicable\" or \"No generative AI was used\". Complete now: {$complete} of {$total}."
+
+msgid "plugins.generic.educativeGate.email.reason.titleLength"
+msgstr "Title: use at most {$max} words (now {$words})."
+
+msgid "plugins.generic.educativeGate.settings.titleMaxWords"
+msgstr "Maximum number of words in the title"
+
+msgid "plugins.generic.educativeGate.issue.conclusionLong"
+msgstr "Conclusions are longer than the guidelines allow: {$name} words."
+
+msgid "plugins.generic.educativeGate.check.doiVerify.partial"
+msgstr "{$count} DOIs: {$found} found in Crossref, {$missing} unknown to Crossref, {$other} lead to another work; {$errors} not checked because Crossref did not answer (run EducativeGate again)."
+
+msgid "plugins.generic.educativeGate.issue.indonesianAbstract"
+msgstr "An Indonesian abstract (\"Abstrak\") is still in the manuscript; delete it, including its keywords. The journal publishes in English only."

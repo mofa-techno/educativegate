@@ -660,7 +660,7 @@ msgid "plugins.generic.educativeGate.section.acknowledgment"
 msgstr "Acknowledgment"
 
 msgid "plugins.generic.educativeGate.email.reason.authorFormat"
-msgstr "Data penulis: tulis nama lengkap setiap penulis tanpa gelar akademik dan cantumkan negara pada setiap afiliasi, sesuai Pedoman Penulis."
+msgstr "Data penulis: tulis nama lengkap setiap penulis tanpa gelar akademik, serta cantumkan institusi, kota, dan negara pada setiap afiliasi sesuai Author Guidelines."
 
 msgid "plugins.generic.educativeGate.email.reason.abstractLength"
 msgstr "Abstrak: abstrak harus {$min}–{$max} kata dan tanpa sitasi (saat ini {$words} kata)."
@@ -672,13 +672,13 @@ msgid "plugins.generic.educativeGate.email.reason.referenceList"
 msgstr "Referensi: gunakan sedikitnya {$min} referensi (saat ini {$count}), cantumkan DOI bila tersedia, dan gunakan gaya APA edisi ke-7 (disarankan memakai Mendeley)."
 
 msgid "plugins.generic.educativeGate.email.reason.template"
-msgstr "Struktur: gunakan bagian-bagian sesuai jurnal (Introduction, Materials and Methods, Results and Discussion, Conclusions, References) seperti pada templat artikel."
+msgstr "Struktur: gunakan bagian-bagian sesuai jurnal (Introduction, Materials and Methods, Results and Discussion, Conclusions, Declarations, References) seperti pada templat artikel, serta hapus petunjuk dan halaman checklist bawaan templat."
 
 msgid "plugins.generic.educativeGate.settings.guidelines"
 msgstr "Pedoman penulis (Author Guidelines)"
 
 msgid "plugins.generic.educativeGate.settings.guidelines.description"
-msgstr "Pemeriksaan dari Author Guidelines jurnal: nama dan afiliasi penulis, abstrak (100–150 kata, tanpa sitasi), kata kunci dipisah titik koma, bagian wajib, minimal 25 referensi ber-DOI bergaya APA 7th, serta isi Introduction dan Methods (hanya informasi)."
+msgstr "Pemeriksaan dari Author Guidelines jurnal: judul, nama dan afiliasi penulis, abstrak (rentang kata di bawah, tanpa sitasi), kata kunci dipisah titik koma, bagian wajib, tujuh deklarasi wajib, daftar pustaka ber-DOI bergaya APA 7th, serta isi Introduction dan Methods (hanya informasi)."
 
 msgid "plugins.generic.educativeGate.settings.guidelineAffectsLabel"
 msgstr "Poin yang belum sesuai pedoman penulis memberi label Perlu Revisi (jika tidak, hanya informasi)"
@@ -1090,3 +1090,75 @@ msgstr "Jalankan ulang EducativeGate pada {$count} naskah di daftar ini yang And
 
 msgid "plugins.generic.educativeGate.list.badgeTitle"
 msgstr "Hasil EducativeGate terakhir (buka naskah untuk rinciannya)"
+
+msgid "plugins.generic.educativeGate.checkName.declarations"
+msgstr "Deklarasi (7 pernyataan wajib)"
+
+msgid "plugins.generic.educativeGate.checkName.titleLength"
+msgstr "Panjang judul"
+
+msgid "plugins.generic.educativeGate.check.declarations.summary"
+msgstr "{$complete} dari {$total} deklarasi wajib sudah lengkap."
+
+msgid "plugins.generic.educativeGate.check.titleLength.summary"
+msgstr "{$words} kata (maksimal {$max})"
+
+msgid "plugins.generic.educativeGate.check.template.leftover"
+msgstr "Semua bagian ditemukan, tetapi teks bawaan templat belum dihapus:"
+
+msgid "plugins.generic.educativeGate.issue.titleWords"
+msgstr "Judul terlalu panjang: {$name} kata (maksimal)."
+
+msgid "plugins.generic.educativeGate.issue.templateText"
+msgstr "Teks templat belum dihapus: \"{$name}\""
+
+msgid "plugins.generic.educativeGate.issue.declarationMissing"
+msgstr "Deklarasi belum ada: {$name}."
+
+msgid "plugins.generic.educativeGate.issue.declarationEmpty"
+msgstr "Deklarasi belum diisi: {$name}."
+
+msgid "plugins.generic.educativeGate.issue.declarationUnfinished"
+msgstr "{$name}: teks templat belum dilengkapi (masih ada kurung siku atau beberapa pilihan sekaligus)."
+
+msgid "plugins.generic.educativeGate.issue.ethicsNumber"
+msgstr "{$name}: persetujuan etik disebut tanpa nomor dan tanggalnya."
+
+msgid "plugins.generic.educativeGate.declaration.contributions"
+msgstr "Author Contributions"
+
+msgid "plugins.generic.educativeGate.declaration.funding"
+msgstr "Funding"
+
+msgid "plugins.generic.educativeGate.declaration.conflict"
+msgstr "Conflict of Interest"
+
+msgid "plugins.generic.educativeGate.declaration.ethics"
+msgstr "Ethical Approval"
+
+msgid "plugins.generic.educativeGate.declaration.consent"
+msgstr "Informed Consent"
+
+msgid "plugins.generic.educativeGate.declaration.data"
+msgstr "Data Availability"
+
+msgid "plugins.generic.educativeGate.declaration.ai"
+msgstr "Declaration of Generative AI Use"
+
+msgid "plugins.generic.educativeGate.email.reason.declarations"
+msgstr "Deklarasi: setelah Acknowledgments dan sebelum References, lengkapi tujuh pernyataan sesuai templat artikel (Author Contributions, Funding, Conflict of Interest, Ethical Approval, Informed Consent, Data Availability, Declaration of Generative AI Use). Pernyataan tetap wajib ditulis walaupun tidak berlaku, misalnya \"Not applicable\" atau \"No generative AI was used\". Saat ini lengkap: {$complete} dari {$total}."
+
+msgid "plugins.generic.educativeGate.email.reason.titleLength"
+msgstr "Judul: maksimal {$max} kata (saat ini {$words})."
+
+msgid "plugins.generic.educativeGate.settings.titleMaxWords"
+msgstr "Jumlah kata maksimal pada judul"
+
+msgid "plugins.generic.educativeGate.issue.conclusionLong"
+msgstr "Conclusions melebihi batas pedoman: {$name} kata."
+
+msgid "plugins.generic.educativeGate.check.doiVerify.partial"
+msgstr "{$count} DOI: {$found} ditemukan di Crossref, {$missing} tidak dikenal Crossref, {$other} mengarah ke karya lain; {$errors} belum diperiksa karena Crossref tidak menjawab (jalankan EducativeGate lagi)."
+
+msgid "plugins.generic.educativeGate.issue.indonesianAbstract"
+msgstr "Abstrak berbahasa Indonesia masih ada di naskah; hapus beserta kata kuncinya. Jurnal hanya terbit dalam bahasa Inggris."
