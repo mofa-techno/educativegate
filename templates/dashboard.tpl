@@ -11,6 +11,7 @@
 	<h1 class="app__pageHeading">{translate key="plugins.generic.educativeGate.dashboard.title"}{if $educativeGateVersion} <span class="educativegate-version">v{$educativeGateVersion|escape}</span>{/if}</h1>
 
 	<div class="app__contentPanel" v-pre>
+		<p class="educativegate-accr__intro"><a href="{url page="educativegate" op="accreditation"}">{translate key="plugins.generic.educativeGate.accreditation.link"}</a></p>
 		<div class="educativegate-totals">
 			{foreach from=$educativeGateTotals key=status item=n}
 				<div class="pkp_controllers_grid">
@@ -57,9 +58,10 @@
 			</label>
 			<label>{translate key="plugins.generic.educativeGate.dashboard.filter.from"} <input type="date" name="from" value="{$educativeGateFilters.from|escape}"></label>
 			<label>{translate key="plugins.generic.educativeGate.dashboard.filter.to"} <input type="date" name="to" value="{$educativeGateFilters.to|escape}"></label>
+			<label class="educativegate-filters__check"><input type="checkbox" name="late" value="1"{if $educativeGateFilters.late} checked{/if}> {translate key="plugins.generic.educativeGate.dashboard.filter.late" count=$educativeGateLate}</label>
 			<button type="submit" class="pkp_button">{translate key="plugins.generic.educativeGate.dashboard.filter.apply"}</button>
-			<a class="pkp_button" href="{url page="educativegate" op="export" status=$educativeGateFilters.status editor=$educativeGateFilters.editor from=$educativeGateFilters.from to=$educativeGateFilters.to}">{translate key="plugins.generic.educativeGate.dashboard.export"}</a>
-			{if $educativeGateFilters.status || $educativeGateFilters.editor || $educativeGateFilters.from || $educativeGateFilters.to}
+			<a class="pkp_button" href="{url page="educativegate" op="export" status=$educativeGateFilters.status editor=$educativeGateFilters.editor from=$educativeGateFilters.from to=$educativeGateFilters.to late=$educativeGateFilters.late}">{translate key="plugins.generic.educativeGate.dashboard.export"}</a>
+			{if $educativeGateFilters.status || $educativeGateFilters.editor || $educativeGateFilters.from || $educativeGateFilters.to || $educativeGateFilters.late}
 				<a href="{url page="educativegate" op="index"}">{translate key="plugins.generic.educativeGate.dashboard.showAll"}</a>
 			{/if}
 		</form>
@@ -100,6 +102,7 @@
 								<td class="educativegate-recap__status">
 									<span class="{$egBadges[$r.status]|default:'pkpBadge'}">{translate key="plugins.generic.educativeGate.status.`$r.status`"}</span>
 									{if $r.editorAction}<div class="educativegate-muted">{translate key="plugins.generic.educativeGate.editorAction.`$r.editorAction`"}</div>{/if}
+									{if $r.deadline}<div class="{if $r.deadline.late}educativegate-tone--fail{else}educativegate-muted{/if}">{$r.deadline.text|escape}</div>{/if}
 								</td>
 								<td class="educativegate-num">{if isset($r.language)}{$r.language}%{else}—{/if}</td>
 								<td class="educativegate-num">{if isset($r.authorsScore)}{$r.authorsScore}{else}—{/if}</td>

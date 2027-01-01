@@ -12,6 +12,7 @@
 import('lib.pkp.classes.mail.Mail');
 
 use EducativeGate\checks\CheckResult;
+use EducativeGate\RevisionDeadline;
 
 class EducativeGateMailer {
 
@@ -30,7 +31,7 @@ class EducativeGateMailer {
 		if ($body === '' || self::isDefaultText($body, $isFail ? 'email.fail.body' : 'email.revise.body')) {
 			$body = __($isFail ? 'plugins.generic.educativeGate.email.fail.body' : 'plugins.generic.educativeGate.email.revise.body', array(), $locale);
 		}
-		return $this->fill($subject, $body, $submission, $context, $report, $locale);
+		return $this->fill($subject, $body, $submission, $context, $report, $locale, $isFail || empty($settings['revisionDue']) ? '' : $settings['revisionDue']);
 	}
 
 	/**
@@ -106,14 +107,15 @@ class EducativeGateMailer {
 			$submission,
 			$context,
 			$report,
-			$locale
+			$locale,
+			empty($settings['revisionDue']) ? '' : $settings['revisionDue']
 		);
 	}
 
 	/**
 	 * Put the submission's details and the reasons into a subject and body.
 	 */
-	protected function fill($subject, $body, $submission, $context, array $report, $locale = null) {
+	protected function fill($subject, $body, $submission, $context, array $report, $locale = null, $due = '') {
 
 		$publication = $submission->getCurrentPublication();
 		$primaryId = (int) $publication->getData('primaryContactId');
@@ -143,14 +145,21 @@ class EducativeGateMailer {
 		} catch (Throwable $e) {
 		}
 		$sender = $this->sender($submission, $context);
+		$reasons = $this->reasons($report, $locale);
+		$dueText = $due !== '' ? RevisionDeadline::text($due, (string) $locale) : '';
+		// The last day follows the reasons, unless the journal's own text places it.
+		if ($dueText !== '' && strpos($body, '{$revisionDeadline}') === false) {
+			$reasons .= "\n\n" . __('plugins.generic.educativeGate.email.deadline', array('date' => $dueText), $locale);
+		}
 		$vars = array(
+			'{$revisionDeadline}' => $dueText,
 			'{$authorName}' => implode(', ', $names),
 			'{$editorName}' => $sender['name'],
 			'{$submissionTitle}' => strip_tags((string) $publication->getLocalizedTitle()),
 			'{$submissionId}' => (string) $submission->getId(),
 			'{$journalName}' => (string) $context->getLocalizedName(),
 			'{$journalUrl}' => $journalUrl,
-			'{$reasons}' => $this->reasons($report, $locale),
+			'{$reasons}' => $reasons,
 			'{$editorialContactSignature}' => $sender['signature'],
 		);
 		return array(

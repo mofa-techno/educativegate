@@ -170,12 +170,14 @@ class EducativeGateReportDAO {
 
 	/**
 	 * Record that this report was e-mailed to the authors.
+	 *
+	 * @param string $due Last day for the revised manuscript (Y-m-d), '' when none was given
 	 */
-	public function markEmailed($reportId) {
+	public function markEmailed($reportId, $due = '') {
 		$this->ensureTable();
 		Capsule::table(EducativeGateSchemaMigration::TABLE)
 			->where('report_id', (int) $reportId)
-			->update(array('date_emailed' => Core::getCurrentDate()));
+			->update(array('date_emailed' => Core::getCurrentDate(), 'date_due' => $due !== '' ? $due : null));
 	}
 
 	/**
@@ -192,8 +194,21 @@ class EducativeGateReportDAO {
 	}
 
 	/**
-	 * Latest report of every submission in a context, newest first.
+	 * Submissions whose latest message to the authors gave a last day for the revision.
+	 *
+	 * @return array<int,bool> submission id => true
 	 */
+	public function getWithDeadline($contextId) {
+		$this->ensureTable();
+		$ids = Capsule::table(EducativeGateSchemaMigration::TABLE)
+			->where('context_id', (int) $contextId)
+			->whereNotNull('date_due')
+			->distinct()
+			->pluck('submission_id')
+			->all();
+		return array_fill_keys(array_map('intval', $ids), true);
+	}
+
 	/**
 	 * Editors assigned to the submissions of a journal: users in a Journal
 	 * Manager or Section Editor group with a stage assignment, in any stage.
@@ -258,6 +273,9 @@ class EducativeGateReportDAO {
 			->all();
 	}
 
+	/**
+	 * Latest report of every submission in a context, newest first.
+	 */
 	public function getLatestForContext($contextId, $limit = 2000) {
 		$this->ensureTable();
 		$table = EducativeGateSchemaMigration::TABLE;

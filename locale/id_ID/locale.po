@@ -68,7 +68,7 @@ msgid "plugins.generic.educativeGate.check.language.metadataOnly"
 msgstr "Hanya metadata yang terbaca (bahasa Inggris {$percent}%). Isi file naskah tidak terbaca: periksa bahasanya secara manual."
 
 msgid "plugins.generic.educativeGate.check.authors.summary"
-msgstr "Penulis luar negeri dengan data konsisten: {$count} ({$countries}); dinyatakan luar negeri: {$foreign}; minimal: {$min}"
+msgstr "{$foreign} penulis dinyatakan dari luar negeri, tetapi belum ada yang terhitung. Minimal: {$min}."
 
 msgid "plugins.generic.educativeGate.check.authors.none"
 msgstr "Semua penulis berasal dari negara jurnal."
@@ -422,7 +422,7 @@ msgid "plugins.generic.educativeGate.settings.emails"
 msgstr "Template email"
 
 msgid "plugins.generic.educativeGate.settings.emails.description"
-msgstr "Variabel: {$authorName}, {$editorName}, {$submissionTitle}, {$submissionId}, {$journalName}, {$journalUrl}, {$reasons}, {$editorialContactSignature} (tanda tangan editor yang ditugaskan pada naskah)."
+msgstr "Variabel: {$authorName}, {$editorName}, {$submissionTitle}, {$submissionId}, {$journalName}, {$journalUrl}, {$reasons}, {$revisionDeadline}, {$editorialContactSignature} (tanda tangan editor yang ditugaskan pada naskah)."
 
 msgid "plugins.generic.educativeGate.settings.emailSubject"
 msgstr "Subjek"
@@ -617,9 +617,6 @@ msgstr "{$name}: jangan menyingkat nama keluarga."
 msgid "plugins.generic.educativeGate.issue.affiliationMissing"
 msgstr "{$name}: afiliasi belum diisi."
 
-msgid "plugins.generic.educativeGate.issue.affiliationNoCountry"
-msgstr "{$name}: afiliasi belum mencantumkan negara."
-
 msgid "plugins.generic.educativeGate.issue.abstractWords"
 msgstr "Panjang abstrak {$name} kata."
 
@@ -660,7 +657,7 @@ msgid "plugins.generic.educativeGate.section.acknowledgment"
 msgstr "Acknowledgment"
 
 msgid "plugins.generic.educativeGate.email.reason.authorFormat"
-msgstr "Data penulis: tulis nama lengkap setiap penulis tanpa gelar akademik, serta cantumkan institusi, kota, dan negara pada setiap afiliasi sesuai Author Guidelines."
+msgstr "Data penulis: tulis nama lengkap setiap penulis tanpa gelar akademik, serta lengkapi afiliasi (institusi), provinsi (penulis di Indonesia), dan negara setiap penulis di Contributors."
 
 msgid "plugins.generic.educativeGate.email.reason.abstractLength"
 msgstr "Abstrak: abstrak harus {$min}–{$max} kata dan tanpa sitasi (saat ini {$words} kata)."
@@ -1165,3 +1162,186 @@ msgstr "Abstrak berbahasa Indonesia masih ada di naskah; hapus beserta kata kunc
 
 msgid "plugins.generic.educativeGate.stage.nextFile"
 msgstr "File yang akan diperiksa:"
+
+msgid "plugins.generic.educativeGate.issue.provinceMissing"
+msgstr "{$name}: provinsi belum dipilih di Contributors."
+
+msgid "plugins.generic.educativeGate.issue.countryMissing"
+msgstr "{$name}: negara belum dipilih di Contributors."
+
+msgid "plugins.generic.educativeGate.settings.checkProvince"
+msgstr "Kontributor dari Indonesia wajib memiliki provinsi (diperiksa bila tema jurnal punya kolom Provinsi)"
+
+msgid "plugins.generic.educativeGate.issue.affiliationNoCountry"
+msgstr "{$name}: afiliasi belum mencantumkan negara."
+
+msgid "plugins.generic.educativeGate.accreditation.link"
+msgstr "Rekap akreditasi: provinsi dan negara penulis, editor, dan reviewer"
+
+msgid "plugins.generic.educativeGate.accreditation.title"
+msgstr "Rekap Akreditasi"
+
+msgid "plugins.generic.educativeGate.accreditation.intro"
+msgstr "Angka untuk aplikasi pengajuan akreditasi (ARJUNA). Yang dihitung hanya provinsi yang diisi di formulir kontributor atau sudah disetujui di bawah."
+
+msgid "plugins.generic.educativeGate.accreditation.back"
+msgstr "Kembali ke Rekap EducativeGate"
+
+msgid "plugins.generic.educativeGate.accreditation.saved"
+msgstr "{$count} institusi disimpan."
+
+msgid "plugins.generic.educativeGate.accreditation.from"
+msgstr "Terbit dari"
+
+msgid "plugins.generic.educativeGate.accreditation.to"
+msgstr "sampai"
+
+msgid "plugins.generic.educativeGate.accreditation.reviewers"
+msgstr "Reviewer"
+
+msgid "plugins.generic.educativeGate.accreditation.reviewers.active"
+msgstr "Menyelesaikan review pada periode ini"
+
+msgid "plugins.generic.educativeGate.accreditation.reviewers.all"
+msgstr "Semua reviewer terdaftar"
+
+msgid "plugins.generic.educativeGate.accreditation.editorRoles"
+msgstr "Peran yang dihitung sebagai editor"
+
+msgid "plugins.generic.educativeGate.accreditation.group.authors"
+msgstr "Penulis"
+
+msgid "plugins.generic.educativeGate.accreditation.group.editors"
+msgstr "Editor"
+
+msgid "plugins.generic.educativeGate.accreditation.group.reviewers"
+msgstr "Reviewer"
+
+msgid "plugins.generic.educativeGate.accreditation.provinces"
+msgstr "provinsi"
+
+msgid "plugins.generic.educativeGate.accreditation.countries"
+msgstr "negara"
+
+msgid "plugins.generic.educativeGate.accreditation.provinces.one"
+msgstr "Provinsi"
+
+msgid "plugins.generic.educativeGate.accreditation.countries.one"
+msgstr "Negara"
+
+msgid "plugins.generic.educativeGate.accreditation.people"
+msgstr "{$count} orang"
+
+msgid "plugins.generic.educativeGate.accreditation.articles"
+msgstr "{$count} artikel"
+
+msgid "plugins.generic.educativeGate.accreditation.open"
+msgstr "{$count} belum ada provinsinya"
+
+msgid "plugins.generic.educativeGate.accreditation.pending"
+msgstr "Institusi yang perlu disetujui"
+
+msgid "plugins.generic.educativeGate.accreditation.confirmed"
+msgstr "Institusi yang sudah disetujui"
+
+msgid "plugins.generic.educativeGate.accreditation.pending.hint"
+msgstr "Usulan diambil dari nama institusi: periksa, perbaiki bila perlu, lalu simpan. Baris yang dikosongkan tetap ada di daftar ini."
+
+msgid "plugins.generic.educativeGate.accreditation.confirmed.hint"
+msgstr "Ubah provinsi di sini, atau kosongkan untuk mengembalikan institusi ke daftar di atas."
+
+msgid "plugins.generic.educativeGate.accreditation.pending.none"
+msgstr "Semua institusi sudah memiliki provinsi."
+
+msgid "plugins.generic.educativeGate.accreditation.more"
+msgstr "Yang tampil {$count} pertama; simpan untuk melihat berikutnya."
+
+msgid "plugins.generic.educativeGate.accreditation.save.pending"
+msgstr "Setujui dan simpan"
+
+msgid "plugins.generic.educativeGate.accreditation.save.confirmed"
+msgstr "Simpan perubahan"
+
+msgid "plugins.generic.educativeGate.accreditation.institution"
+msgstr "Institusi"
+
+msgid "plugins.generic.educativeGate.accreditation.who"
+msgstr "Orang"
+
+msgid "plugins.generic.educativeGate.accreditation.province"
+msgstr "Provinsi"
+
+msgid "plugins.generic.educativeGate.accreditation.noAffiliation"
+msgstr "Afiliasi belum diisi"
+
+msgid "plugins.generic.educativeGate.accreditation.abroad"
+msgstr "Luar Indonesia"
+
+msgid "plugins.generic.educativeGate.accreditation.skip"
+msgstr "Tidak dihitung"
+
+msgid "plugins.generic.educativeGate.accreditation.suggestion"
+msgstr "Usulan"
+
+msgid "plugins.generic.educativeGate.accreditation.table.provinces"
+msgstr "Jumlah orang per provinsi"
+
+msgid "plugins.generic.educativeGate.accreditation.table.countries"
+msgstr "Jumlah orang per negara"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.people"
+msgstr "Orang"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.open"
+msgstr "Belum ada provinsi"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.group"
+msgstr "Kelompok"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.name"
+msgstr "Nama"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.source"
+msgstr "Sumber provinsi"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.source.form"
+msgstr "Formulir kontributor"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.source.confirmed"
+msgstr "Disetujui editor"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.source.suggestion"
+msgstr "Belum disetujui (usulan: {$province})"
+
+msgid "plugins.generic.educativeGate.accreditation.csv.source.none"
+msgstr "—"
+
+msgid "plugins.generic.educativeGate.check.authors.found"
+msgstr "Penulis luar negeri: {$names}. Minimal: {$min}."
+
+msgid "plugins.generic.educativeGate.issue.foreignAffiliationHome"
+msgstr "{$name}: afiliasi \"{$affiliation}\" tampak seperti institusi Indonesia; periksa atau tambahkan negaranya."
+
+msgid "plugins.generic.educativeGate.issue.foreignEmailHome"
+msgstr "{$name}: e-mail memakai domain Indonesia; gunakan alamat institusi luar negerinya."
+
+msgid "plugins.generic.educativeGate.settings.revisionDays"
+msgstr "Batas waktu revisi dalam hari (0 = tanpa batas). Tanggal terakhirnya ditulis di e-mail atau diskusi untuk penulis."
+
+msgid "plugins.generic.educativeGate.email.deadline"
+msgstr "Batas akhir pengiriman naskah revisi adalah {$date}. Jika memerlukan waktu lebih lama, mohon beri tahu editor sebelum tanggal tersebut."
+
+msgid "plugins.generic.educativeGate.deadline.title"
+msgstr "Batas revisi"
+
+msgid "plugins.generic.educativeGate.deadline.left"
+msgstr "Batas revisi {$date} · {$days} hari lagi"
+
+msgid "plugins.generic.educativeGate.deadline.today"
+msgstr "Batas revisi hari ini ({$date})"
+
+msgid "plugins.generic.educativeGate.deadline.late"
+msgstr "Batas revisi {$date} · terlambat {$days} hari"
+
+msgid "plugins.generic.educativeGate.dashboard.filter.late"
+msgstr "Revisi terlambat ({$count})"

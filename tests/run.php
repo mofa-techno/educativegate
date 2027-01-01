@@ -201,7 +201,17 @@ foreach (['Hanoi National University of Education, Vietnam', 'Stanford Universit
     $m2->authors[] = ['name' => 'Test Person', 'country' => 'VN', 'affiliation' => $aff, 'email' => ''];
 }
 $keys2 = array_column((new \EducativeGate\checks\GuidelineChecks())->authorFormat($m2, true)->details['issues'], 'key');
-$expect('authorFormat: Vietnam, USA, UK, Turkey count as a country', !in_array('affiliationNoCountry', $keys2, true));
+$expect('authorFormat: country chosen under Contributors is enough', !in_array('countryMissing', $keys2, true));
+$m3 = new Manuscript();
+$m3->countryNames = $countries;
+$who = function (string $country, string $province, string $aff = 'Universitas Riau') use ($m3) {
+    $m3->authors = [['name' => 'Test Person', 'country' => $country, 'province' => $province, 'affiliation' => $aff, 'email' => '', 'orcid' => '']];
+    return array_column((new \EducativeGate\checks\GuidelineChecks())->authorFormat($m3, true, 'none', 'ID', true)->details['issues'], 'key');
+};
+$expect('authorFormat: affiliation, province and country are complete without a city', $who('ID', 'Riau') === []);
+$expect('authorFormat: Indonesia without a province, unknown province', $who('ID', '') === ['provinceMissing'] && $who('ID', 'Atlantis') === ['provinceMissing']);
+$expect('authorFormat: no province needed abroad', $who('MY', '', 'Universiti Malaya') === []);
+$expect('authorFormat: no country', $who('', '') === ['countryMissing'] && $who('', '', 'University of Leeds, UK') === []);
 $expect('authorMatch: no author block is skipped', (new \EducativeGate\checks\GuidelineChecks())->authorMatch(new Manuscript())->status === 'skipped');
 
 // ORCID required: none / foreign / all (old checkbox still read).
@@ -212,10 +222,10 @@ $m->countryNames = $countries;
 $m->authors = [['name' => 'Budi Santoso', 'country' => 'ID', 'affiliation' => 'Universitas Negeri Malang, Indonesia', 'email' => 'b@um.ac.id', 'orcid' => '']];
 $keys = function ($r) { return array_column($r->details['issues'], 'key'); };
 $g = new \EducativeGate\checks\GuidelineChecks();
-$expect('orcid all: missing ORCID flagged', in_array('orcidMissing', $keys($g->authorFormat($m, true, true, 'ID')), true));
-$expect('orcid none: not flagged', !in_array('orcidMissing', $keys($g->authorFormat($m, true, false, 'ID')), true));
+$expect('orcid all: missing ORCID flagged', in_array('orcidMissing', $keys($g->authorFormat($m, true, 'all', 'ID')), true));
+$expect('orcid none: not flagged', !in_array('orcidMissing', $keys($g->authorFormat($m, true, 'none', 'ID')), true));
 $m->authors[0]['orcid'] = 'https://orcid.org/0000-0002-1825-0097';
-$expect('orcid all: valid ORCID accepted', !array_intersect(['orcidMissing', 'orcidInvalid'], $keys($g->authorFormat($m, true, true, 'ID'))));
+$expect('orcid all: valid ORCID accepted', !array_intersect(['orcidMissing', 'orcidInvalid'], $keys($g->authorFormat($m, true, 'all', 'ID'))));
 
 // Citations vs reference list, recent references, author block and anonymity.
 $parsed = DocxParser::parseFile(__DIR__ . '/fixtures/N_citations.docx');
@@ -374,6 +384,45 @@ $stage = '<div class="pkp_workflow_sidebar"></div><div class="pkp_workflow_conte
 $expect('panel: below Submission Files, above the discussions', strpos(\EducativeGate\PanelPosition::insert($stage, '[P]'), '<script>b</script>[P]<div id="queriesGrid"') !== false);
 $expect('panel: at the top of an unknown stage template', \EducativeGate\PanelPosition::insert('<div class="pkp_workflow_content">x</div>', '[P]') === '<div class="pkp_workflow_content">[P]x</div>');
 
+// Submission 2477: a co-author from Portugal without an ORCID still counts as foreign.
+$m = new Manuscript();
+$m->countryNames = $countries;
+$m->authors = [['name' => 'Edi Istiyono', 'country' => 'ID', 'affiliation' => 'Universitas Negeri Yogyakarta', 'email' => 'e@uny.ac.id', 'orcid' => '0000-0002-1825-0097'],
+    ['name' => 'Luis Cardoso', 'country' => 'PT', 'affiliation' => 'Politécnico de Portalegre, Portalegre, Portugal', 'email' => 'l@uportalegre.pt', 'orcid' => '']];
+$s2 = ['homeCountry' => 'ID', 'minForeign' => 1, 'checkEmail' => true, 'requireOrcid' => true];
+$r = (new AuthorCountryCheck())->run($m, $s2);
+$expect('authors: a foreign author without ORCID counts, with the name', $r->status === 'pass' && $r->summaryParams['names'] === 'Luis Cardoso (Portugal)' && !$r->details['issues']);
+$orcidNames = function (string $mode) use ($g, $m) { return array_column(array_filter($g->authorFormat($m, true, $mode, 'ID')->details['issues'], function ($i) { return $i['key'] === 'orcidMissing'; }), 'name'); };
+$expect('orcid: reported once, with the author details', $orcidNames('all') === ['Luis Cardoso'] && $orcidNames('foreign') === ['Luis Cardoso'] && $orcidNames('none') === []);
+$m->authors[1] = ['name' => 'Afza', 'country' => 'MY', 'affiliation' => 'Universitas Riau', 'email' => 'a@unri.ac.id', 'orcid' => ''];
+$r = (new AuthorCountryCheck())->run($m, $s2);
+$expect('authors: the reason is named when a declared foreign author does not count', $r->status === 'revise' && array_column($r->details['issues'], 'key') === ['foreignAffiliationHome', 'foreignEmailHome']);
+
+// Last day for the revision.
+$D = '\EducativeGate\RevisionDeadline';
+$expect('deadline: 14 days after the request, none when switched off', $D::due('2027-01-01', 14) === '2027-01-15' && $D::due('2027-02-20', 14) === '2027-03-06' && $D::due('2027-01-01', 0) === '');
+$expect('deadline: a reminder keeps the day; a new file or a passed day starts a new period', $D::due('2027-01-10', 14, '2027-01-15') === '2027-01-15'
+    && $D::due('2027-01-10', 14, '2027-01-15', true) === '2027-01-24' && $D::due('2027-01-16', 14, '2027-01-15') === '2027-01-30');
+$expect('deadline: days left and late', $D::daysLeft('2027-01-01', '2027-01-15') === 14 && $D::daysLeft('2027-01-15', '2027-01-15') === 0 && $D::daysLeft('2027-01-18', '2027-01-15') === -3);
+$expect('deadline: found in the message unless the editor changed it', $D::text('2027-08-05', 'id_ID') === '5 Agustus 2027' && $D::isIn('<p>by 15&nbsp;January 2027.</p>', '2027-01-15') && !$D::isIn('by 30 January 2027', '2027-01-15'));
+
+// Accreditation recap: suggested provinces, and who is counted.
+$guess = function (string $a) { return \EducativeGate\ProvinceGuess::of($a); };
+$expect('province guess: names that mislead', [$guess('Universitas Riau Kepulauan'), $guess('UIN Syarif Hidayatullah Jakarta'), $guess('Universitas Mercu Buana Yogyakarta'), $guess('Universitas Islam Indonesia'), $guess('UIN Sultan Maulana Hasanuddin Banten')]
+    === ['Kepulauan Riau', 'Banten', 'DI Yogyakarta', 'DI Yogyakarta', 'Banten']);
+$expect('province guess: city, English province name, none, conflict', [$guess('University of Jember'), $guess('A School, East Java'), $guess('SD Negeri 5'), $guess('Jakarta and Bandung')] === ['Jawa Timur', 'Jawa Timur', '', '']);
+$p = function (string $g, string $id, string $aff, string $c, string $prov = '') { return ['group' => $g, 'person' => $id, 'name' => $id, 'affiliation' => $aff, 'country' => $c, 'province' => $prov]; };
+$people = [$p('authors', 'rina', 'Universitas Riau', 'ID'), $p('authors', 'rina', 'universitas riau.', 'ID'), $p('authors', 'sari', 'Universitas Jambi', 'ID', 'Jambi'),
+    $p('authors', 'ali', 'Universiti Malaya', 'MY'), $p('authors', 'kim', 'Seoul National University, South Korea', ''), $p('editors', 'edi', 'Universitas Riau', ''), $p('reviewers', 'tono', '', 'ID')];
+$sum = \EducativeGate\AccreditationSummary::build($people, [], $countries);
+$expect('accreditation: suggestions are not counted', $sum['groups']['authors'] === ['people' => 4, 'provinces' => 1, 'countries' => 3, 'open' => 1] && count($sum['pending']) === 2);
+$riau = \EducativeGate\AccreditationSummary::key('Universitas Riau', '');
+$sum = \EducativeGate\AccreditationSummary::build($people, [$riau => 'Riau'], $countries);
+$expect('accreditation: a confirmed institution counts for everyone there', $sum['provinces'] === ['Jambi' => ['authors' => 1], 'Riau' => ['authors' => 1, 'editors' => 1]] && $sum['groups']['authors']['open'] === 0 && $sum['groups']['reviewers']['open'] === 1);
+$sum = \EducativeGate\AccreditationSummary::build($people, [$riau => '-skip-'], $countries);
+$expect('accreditation: "do not count" leaves people out', $sum['groups']['editors']['people'] === 0 && $sum['groups']['authors']['people'] === 3);
+$expect('accreditation: CSV cells are no formulas', \EducativeGate\AccreditationSummary::csvCell('=1+1') === "'=1+1" && \EducativeGate\AccreditationSummary::csvCell('Riau') === 'Riau');
+
 // Every check and finding has its text in both languages.
 $used = [];
 foreach (glob("$root/classes/checks/*.php") as $file) {
@@ -388,6 +437,8 @@ foreach ($enabled as $k) {
 foreach (array_keys(\EducativeGate\checks\DeclarationChecks::HEADINGS) as $k) {
     $used[] = "declaration.$k";
 }
+preg_match_all('/educativeGate\.(accreditation\.[a-zA-Z.]+[a-zA-Z])"/', file_get_contents("$root/templates/accreditation.tpl"), $mm);
+$used = array_merge($used, $mm[1]);
 foreach (['declarations', 'titleLength', 'template'] as $k) {
     $used[] = "email.reason.$k";
 }

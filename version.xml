@@ -8,7 +8,7 @@
 <version>
 	<application>educativeGate</application>
 	<type>plugins.generic</type>
-	<release>1.19.4.0</release>
+	<release>1.22.0.0</release>
 	<date>2027-01-01</date>
 	<lazy-load>1</lazy-load>
 	<class>EducativeGatePlugin</class>

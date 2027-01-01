@@ -73,6 +73,8 @@ class AuthorCountryCheck
         $rows = [];
         $foreign = 0;
         $consistent = 0;
+        $accepted = [];
+        $rejected = [];
         $countries = [];
         foreach ($m->authors as $a) {
             $country = strtoupper(trim($a['country'] ?? ''));
@@ -120,9 +122,17 @@ class AuthorCountryCheck
                 if ($orcidValid) {
                     $row['evidence'][] = 'orcid';
                 }
-                if (!$row['flags']) {
+                // A missing ORCID is reported with the author details; it does not make
+                // the author less foreign.
+                $problems = array_values(array_diff($row['flags'], ['orcidMissing', 'orcidInvalid']));
+                if (!$problems) {
                     $consistent++;
                     $countries[] = $row['countryName'];
+                    $accepted[] = $row['name'] . ' (' . $row['countryName'] . ')';
+                }
+                foreach ($problems as $problem) {
+                    $rejected[] = ['key' => $problem === 'emailHome' ? 'foreignEmailHome' : 'foreignAffiliationHome',
+                        'name' => $row['name'] . ' (' . $row['countryName'] . ')', 'affiliation' => $affiliation];
                 }
             } else {
                 // Home-country author whose e-mail suggests a foreign institution (information only).
@@ -163,6 +173,10 @@ class AuthorCountryCheck
             $where = $f['name'] !== '' ? trim($f['affiliation']) : '';
             $issues[] = ['key' => 'authorInFileOnly', 'name' => $label . ($where !== '' ? ' (' . $where . ')' : '')];
         }
+        // Why a declared foreign author does not count, when that leaves too few.
+        if ($consistent < $min) {
+            $issues = array_merge($rejected, $issues);
+        }
         $fileForeignCountries = array_values(array_unique(array_map(function ($f) { return $f['countryName']; }, $missing)));
 
         $allEmailsHome = $checkEmail && $m->authors && count(array_filter(
@@ -183,7 +197,8 @@ class AuthorCountryCheck
         if ($foreign === 0 && $missing) {
             $summaryKey = 'plugins.generic.educativeGate.check.authors.fileOnly';
         } else {
-            $summaryKey = $foreign === 0 ? 'plugins.generic.educativeGate.check.authors.none' : 'plugins.generic.educativeGate.check.authors.summary';
+            $summaryKey = $foreign === 0 ? 'plugins.generic.educativeGate.check.authors.none'
+                : ($accepted ? 'plugins.generic.educativeGate.check.authors.found' : 'plugins.generic.educativeGate.check.authors.summary');
         }
 
         return new CheckResult(
@@ -194,6 +209,7 @@ class AuthorCountryCheck
             $summaryKey,
             [
                 'count' => $consistent,
+                'names' => implode(', ', $accepted),
                 'foreign' => $foreign,
                 'countries' => implode(', ', array_unique($countries)),
                 'min' => $min,

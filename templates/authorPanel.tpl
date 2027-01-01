@@ -15,6 +15,7 @@
 			<span class="{$educativeGateAuthorBadge}">{$educativeGateAuthorStatusLabel|escape}</span>
 			{translate key="plugins.generic.educativeGate.author.result.`$educativeGateAuthorStatus`"}
 		</div>
+	{if $educativeGateAuthorDeadline}<p class="educativegate-stage__deadline{if $educativeGateAuthorDeadline.late} educativegate-tone--fail{/if}">{$educativeGateAuthorDeadline.text|escape}</p>{/if}
 	</div>
 	<table>
 		<thead>

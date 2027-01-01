@@ -83,7 +83,7 @@ class EducativeGateEngine
                     'homeCountry' => $s['homeCountry'],
                     'minForeign' => $s['minForeignAuthors'],
                     'checkEmail' => $s['checkEmailDomain'],
-                    // Foreign co-authors' ORCID is checked here (modes "foreign" and "all").
+                    // Shown next to the foreign co-author; counted with the author details (authorFormat).
                     'requireOrcid' => EducativeGateSettings::orcidMode($s) !== 'none',
                 ]);
             case 'references':
@@ -104,8 +104,7 @@ class EducativeGateEngine
             case 'titleLength':
                 return $guidelines->titleLength($m, (int) $s['titleMaxWords'], $affects);
             case 'authorFormat':
-                // Mode "all": the other authors' ORCID is checked with the author details.
-                return $guidelines->authorFormat($m, $affects, EducativeGateSettings::orcidMode($s) === 'all', (string) $s['homeCountry']);
+                return $guidelines->authorFormat($m, $affects, EducativeGateSettings::orcidMode($s), (string) $s['homeCountry'], !empty($s['checkProvince']));
             case 'authorMatch':
                 return $guidelines->authorMatch($m);
             case 'keywords':

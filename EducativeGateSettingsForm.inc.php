@@ -44,7 +44,7 @@ class EducativeGateSettingsForm extends Form {
 			return (int) $v <= (int) $form->getData('langPassThreshold');
 		}));
 		$this->addCheck(new FormValidatorRegExp($this, 'homeCountry', 'required', 'plugins.generic.educativeGate.settings.countryInvalid', '/^[A-Za-z]{2}$/'));
-		foreach (array('minForeignAuthors', 'wordCountMin', 'wordCountMax', 'abstractMin', 'abstractMax', 'refMinCount', 'titleMaxWords', 'keywordsMin', 'keywordsMax') as $field) {
+		foreach (array('minForeignAuthors', 'wordCountMin', 'wordCountMax', 'abstractMin', 'abstractMax', 'refMinCount', 'titleMaxWords', 'keywordsMin', 'keywordsMax', 'revisionDays') as $field) {
 			$this->addCheck(new FormValidatorCustom($this, $field, 'required', 'plugins.generic.educativeGate.settings.numberInvalid', $isNumber));
 		}
 		$this->addCheck(new FormValidatorPost($this));

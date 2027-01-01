@@ -68,7 +68,8 @@ Penulis mengirim revisi → editor yang ditugaskan menjalankan ulang EducativeGa
 - Data utamanya adalah kolom **Negara** setiap kontributor di OJS.
 - Pemeriksaan silang dilakukan pada teks afiliasi (nama kampus atau kota di Indonesia) dan domain email (misalnya `.ac.id` dibandingkan dengan `.edu.my`).
 - Tanda bahaya: negara diisi "Malaysia" tetapi afiliasinya kampus Indonesia, atau semua email berakhiran `.id`.
-- ORCID divalidasi dengan checksum. Di pengaturan **Wajib ORCID** bisa dipilih: *Tidak wajib*, *Wajib untuk penulis asing* (diperiksa di pemeriksaan penulis asing), atau *Wajib untuk semua penulis* (penulis dari negara jurnal diperiksa di *Author details*; ORCID kosong atau tidak valid menjadi poin revisi).
+- ORCID divalidasi dengan checksum. Di pengaturan **Wajib ORCID** bisa dipilih: *Tidak wajib*, *Wajib untuk penulis asing*, atau *Wajib untuk semua penulis*. ORCID kosong atau tidak valid menjadi poin revisi di *Author names and affiliations*; penulis asing tanpa ORCID tetap dihitung sebagai penulis luar negeri.
+- Hasilnya menyebut nama dan negara penulis asing. Jika penulis yang dinyatakan asing belum dihitung, alasannya ditulis per penulis.
 - Blok penulis di file naskah (baris antara judul dan *Abstract*/*Keywords*, maksimal 60 baris) juga dibaca:
   - nama dengan afiliasi bernomor (`Nama1, Nama2` + `1Fakultas..., Negara`, termasuk angka superskrip `¹²³`), atau satu afiliasi di bawah setiap nama, atau nama dan afiliasi dalam tabel;
   - baris yang dipisah dengan **Shift+Enter** di satu paragraf, blok penulis di dalam **text box**, dan afiliasi yang ditulis sebagai **footnote** pada nama penulis;
@@ -115,7 +116,7 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 
 | Aturan pedoman | Yang diperiksa |
 |---|---|
-| Nama penulis tanpa gelar, minimal 2 kata, nama keluarga tidak disingkat; afiliasi mencantumkan negara | metadata kontributor |
+| Nama penulis tanpa gelar, minimal 2 kata, nama keluarga tidak disingkat; afiliasi, provinsi (penulis di Indonesia), dan negara terisi. Kolom *Provinsi* di formulir kontributor berasal dari tema (Navy Scholar, Manuscript-Daffa, Individualize Scholar, Lite Scholar, Manuscript Scholar); bila tema jurnal belum punya kolom itu, provinsi tidak diperiksa | metadata kontributor |
 | Sitasi penulis-tahun (APA) cocok dengan daftar pustaka: sumber yang dikutip tetapi tidak ada di daftar pustaka, yang tahunnya berbeda (termasuk *n.d.*/*t.t.*), dan entri yang tidak pernah dikutip. Sitasi dengan *et al.*, *dkk.*, *&*, *and*, *dan*, penulis kedua, dan nama bergabung (*DeCuyper* = *De Cuyper*) dikenali | isi naskah dan daftar pustaka |
 | DOI di daftar pustaka diperiksa ke Crossref: DOI yang tidak dikenal (salah ketik atau dibuat-buat) dan DOI yang mengarah ke karya lain (judulnya tidak ada di entri). Paling banyak 60 DOI, 3 sekaligus, maksimal 20 detik; DOI yang belum dijawab dicoba lagi dan jumlahnya ditampilkan. Dilewati bila server tidak bisa mengakses api.crossref.org | daftar pustaka dan Crossref |
 | Kebaruan referensi: minimal 80% referensi terbit dalam 10 tahun terakhir, dihitung dari tahun naskah dikirim (keduanya bisa diatur) | daftar pustaka |
@@ -151,7 +152,8 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 
 - Tiga syarat EducativeGate bisa ditambahkan ke *Submission Checklist* lengkap dengan tautan panduan Zotero dan Mendeley Cite.
 - Email dan pesan diskusi memuat alasan yang spesifik dan langkah perbaikan, **dalam bahasa penulis**: bahasa Indonesia bila penulis korespondensi berasal dari Indonesia, bahasa Inggris untuk lainnya. Pilihan *Bahasa pesan untuk penulis* di pengaturan bisa memaksa salah satu bahasa.
-- Template email bisa diedit di pengaturan, dengan variabel `{$authorName}`, `{$submissionTitle}`, `{$submissionId}`, `{$journalName}`, `{$journalUrl}`, `{$reasons}`, dan `{$editorialContactSignature}`. Kolom yang dikosongkan memakai teks bawaan dalam bahasa penulis; teks yang ditulis sendiri dikirim apa adanya.
+- **Batas waktu revisi** (bawaan 14 hari, 0 = tanpa batas): tanggal terakhir ditulis di email *Perlu Revisi* dan di pesan diskusi, lalu tampil di panel editor, panel penulis, dan rekap (filter *Revisi terlambat*). Hitungannya mulai saat permintaan dikirim. Mengirim ulang sebelum penulis mengunggah file tidak memperpanjang batas. Plugin tidak menolak naskah atau mengirim pengingat sendiri.
+- Template email bisa diedit di pengaturan, dengan variabel `{$authorName}`, `{$submissionTitle}`, `{$submissionId}`, `{$journalName}`, `{$journalUrl}`, `{$reasons}`, `{$revisionDeadline}`, dan `{$editorialContactSignature}`. Kolom yang dikosongkan memakai teks bawaan dalam bahasa penulis; teks yang ditulis sendiri dikirim apa adanya.
 
 ## Pengaturan
 
@@ -161,6 +163,8 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 | Negara asal jurnal | Indonesia |
 | Jumlah minimal penulis luar negeri | 1 |
 | Periksa domain email penulis | Ya |
+| Batas waktu revisi | 14 hari |
+| Periksa provinsi kontributor dari Indonesia | Ya |
 | Wajib ORCID | Tidak wajib (pilihan: penulis asing, semua penulis) |
 | Bandingkan penulis di naskah dengan Contributors | Ya |
 | Deklarasi wajib | Ya |
@@ -177,6 +181,14 @@ Pemeriksaan ini mengikuti [Author Guidelines](https://publikasi.abidan.org/index
 | Bahasa pesan untuk penulis | Otomatis (Indonesia untuk penulis dari Indonesia, Inggris untuk lainnya) |
 
 Opsi pemicu otomatis dari versi sebelumnya (periksa saat submit, periksa ulang saat revisi diunggah, jalankan saat editor ditugaskan, email otomatis, cek mandiri penulis, peringatan dini di wizard) sudah dihapus.
+
+## Rekap Akreditasi
+
+Halaman `/educativegate/accreditation` (tautan di atas halaman Rekap, hanya Journal Manager) menghitung **jumlah provinsi dan negara** penulis, editor, dan reviewer untuk aplikasi pengajuan akreditasi, dengan ekspor CSV.
+
+- **Penulis**: artikel yang terbit pada periode yang dipilih. **Editor**: pengguna dengan peran yang dicentang. **Reviewer**: yang menyelesaikan review pada periode itu, atau semua reviewer terdaftar. Satu orang dihitung satu kali.
+- Provinsi diambil dari formulir kontributor, atau dari institusi yang sudah disetujui editor di halaman ini. Usulan dari nama institusi (`classes/ProvinceGuess.php`) **tidak dihitung** sebelum disetujui.
+- Pilihan *Luar Indonesia* dan *Tidak dihitung* tersedia per institusi. Persetujuan disimpan di tabel `educativegate_provinces`; data penulis dan pengguna OJS tidak diubah.
 
 ## Struktur kode
 
@@ -229,7 +241,7 @@ Paket juga bisa dibuat di komputer sendiri: `sh tools/build-package.sh` (hasilny
 - *Sitasi vs daftar pustaka* hanya membaca gaya penulis-tahun (APA). Naskah bergaya nomor ([1], [2]) dilewati. Singkatan institusi yang berbeda antara sitasi dan daftar pustaka (misalnya *Kemendikbud* dan *Kementerian Pendidikan…*) bisa terbaca tidak cocok; editor bisa mengabaikan poin itu.
 - Afiliasi yang tidak menyebut negara, tidak punya email berdomain negara, dan tidak memuat kota yang dikenali tidak bisa ditentukan negaranya.
 - *Deklarasi* hanya memeriksa apakah pernyataan ada dan lengkap. Benar tidaknya isi pernyataan tetap dinilai editor dan reviewer.
-- Kota pada afiliasi, porsi sumber primer (>80%), dan urutan abjad kata kunci belum diperiksa otomatis.
+- Porsi sumber primer (>80%), dan urutan abjad kata kunci belum diperiksa otomatis.
 - Mode **Otomatis** (menolak naskah langsung) dan pemeriksaan kemiripan (iThenticate/Turnitin) belum dibuat.
 
 ## Uji coba sebelum dipakai

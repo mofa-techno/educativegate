@@ -33,6 +33,9 @@
 		{fbvFormSection}
 			{fbvElement type="select" id="orcidRequired" from=$orcidOptions selected=$orcidRequired translate=false label="plugins.generic.educativeGate.settings.orcidRequired" size=$fbvStyles.size.MEDIUM}
 		{/fbvFormSection}
+		{fbvFormSection list=true}
+			{fbvElement type="checkbox" id="checkProvince" value="1" checked=$checkProvince label="plugins.generic.educativeGate.settings.checkProvince"}
+		{/fbvFormSection}
 	{/fbvFormArea}
 
 	{fbvFormArea id="educativeGateReferences" title="plugins.generic.educativeGate.checkName.references"}
@@ -113,6 +116,9 @@
 
 	{fbvFormArea id="educativeGateWorkflow" title="plugins.generic.educativeGate.settings.workflow"}
 		<p>{translate key="plugins.generic.educativeGate.settings.decisionMode"}</p>
+		{fbvFormSection}
+			{fbvElement type="text" id="revisionDays" value=$revisionDays label="plugins.generic.educativeGate.settings.revisionDays" size=$fbvStyles.size.SMALL}
+		{/fbvFormSection}
 		{fbvFormSection list=true}
 			{fbvElement type="checkbox" id="declineWithEducativeGate" value="1" checked=$declineWithEducativeGate label="plugins.generic.educativeGate.settings.declineWithEducativeGate"}
 			{fbvElement type="checkbox" id="addToChecklist" value="1" checked=false label="plugins.generic.educativeGate.settings.addToChecklist"}
